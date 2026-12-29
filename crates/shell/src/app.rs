@@ -2935,7 +2935,7 @@ impl App {
             if let Some(m) = self.shown.menu.clone() {
                 let trigger = self.screen(m.monitor).and_then(|s| {
                     let f = s.surface(crate::overlay::Slot::Menu)?;
-                    let p = f.page.order().into_iter().find(|p| f.page.spot(*p).is_some_and(|sp| sp.act == Act::Open(What::Menu(Menu::SystemPower))))?;
+                    let p = f.page.order().into_iter().find(|p| f.page.spot(*p).is_some_and(|sp| matches!(sp.act, Act::Open(What::Menu(Menu::SystemPower)))))?;
                     Some((s.input, p))
                 });
                 if let Some((win, p)) = trigger {

@@ -38,6 +38,15 @@ pub fn system_shortcut(key: char) -> Option<Act> {
         _ => None,
     }
 }
+pub fn same_system_act(a: &Act, b: &Act) -> bool {
+    match (a, b) {
+        (Act::Terminal(x), Act::Terminal(y)) => x == y,
+        (Act::Url(x), Act::Url(y)) => x == y,
+        (Act::Open(x), Act::Open(y)) => x == y,
+        (Act::Session(x), Act::Session(y)) => x == y,
+        _ => false,
+    }
+}
 fn system_tool_act(name: &str) -> Option<Act> {
     search::tool(name).map(|(_, _, act)| act)
 }
@@ -563,12 +572,12 @@ mod tests {
         }
         let power = all.iter().flatten().find(|i| i.key == Some('U')).expect("Shut down or sign out entry");
         assert!(power.submenu, "Shut down or sign out must open a submenu");
-        assert_eq!(power.act, Act::Open(What::Menu(Menu::SystemPower)));
-        assert_eq!(system_shortcut('a'), Some(Act::Terminal(true)));
-        assert_eq!(system_shortcut('A'), Some(Act::Terminal(true)));
-        assert_eq!(system_shortcut('u'), Some(Act::Open(What::Menu(Menu::SystemPower))));
-        assert_eq!(system_shortcut('p'), Some(Act::Url("ms-settings:".into())));
-        assert_eq!(system_shortcut('z'), None);
+        assert!(matches!(power.act, Act::Open(What::Menu(Menu::SystemPower))));
+        assert!(matches!(system_shortcut('a'), Some(Act::Terminal(true))));
+        assert!(matches!(system_shortcut('A'), Some(Act::Terminal(true))));
+        assert!(matches!(system_shortcut('u'), Some(Act::Open(What::Menu(Menu::SystemPower)))));
+        assert!(matches!(system_shortcut('p'), Some(Act::Url(ref u)) if u == "ms-settings:"));
+        assert!(system_shortcut('z').is_none());
     }
 
     #[test]
@@ -576,7 +585,7 @@ mod tests {
         let st = crate::ui::tests::state();
         let all = items(&st, crate::ui::tests::screen(1080.0), &Menu::SystemPower);
         let acts: Vec<_> = all.into_iter().flatten().map(|i| i.act).collect();
-        assert_eq!(acts, vec![Act::Session(Session::SignOut), Act::Session(Session::Sleep), Act::Session(Session::ShutDown), Act::Session(Session::Restart)]);
+        assert!(matches!(acts.as_slice(), [Act::Session(Session::SignOut), Act::Session(Session::Sleep), Act::Session(Session::ShutDown), Act::Session(Session::Restart)]));
     }
 
     #[test]

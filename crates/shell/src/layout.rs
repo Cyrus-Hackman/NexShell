@@ -230,7 +230,11 @@ pub fn at(st: &State, ctx: Ctx, x: f32, y: f32, s: (f32, f32)) -> Rect {
 pub fn beside(st: &State, ctx: Ctx, from: Rect, s: (f32, f32)) -> Rect {
     let gap = 4.0;
     let x = if st.rtl {
-        if from.x - gap - s.0 >= MARGIN { from.x - gap - s.0 } else { from.right() + gap }
+        if from.x - gap - s.0 >= MARGIN {
+            from.x - gap - s.0
+        } else {
+            from.right() + gap
+        }
     } else if from.right() + gap + s.0 <= ctx.w - MARGIN {
         from.right() + gap
     } else {

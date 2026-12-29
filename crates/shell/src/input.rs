@@ -1411,7 +1411,7 @@ impl App {
                         .screen(monitor)
                         .and_then(|s| {
                             let f = s.surface(Slot::Menu)?;
-                            let p = f.page.order().into_iter().find(|p| f.page.spot(*p).is_some_and(|sp| sp.act == act))?;
+                            let p = f.page.order().into_iter().find(|p| f.page.spot(*p).is_some_and(|sp| crate::views::menu::same_system_act(&sp.act, &act)))?;
                             f.page.place(p).map(|r| r.offset(f.rect.x, f.rect.y))
                         })
                         .unwrap_or_default();
