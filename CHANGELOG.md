@@ -3,6 +3,15 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.2
+
+### New
+
+- Renamed the software to **NexShell** (fork at `Cyrus-Hackman/NexShell`).
+- Complete Windows Power User (`Win + X` / right-click Start) menu with access-key badges (`V`, `Y`, `M`, `W`, `G`, `A`, `T`, `P`, `E`, `U`), full keyboard and mouse navigation (`Up`/`Down`, `Left`/`Right`, `Home`/`End`, `Tab`/`Shift+Tab`, `Enter`, `Esc`), and an interactive **Shut down or sign out** submenu (**Sign out**, **Sleep**, **Shut down**, **Restart**).
+- Added Windows Terminal (`wt.exe`) elevated launch fallback to PowerShell when Windows Terminal is unavailable.
+- Improved GitHub Actions CI with `workflow_dispatch`, Cargo caching on release builds, and named x64/ARM64 artifacts (`smooth.exe` and `smooth-arm64.exe`).
+
 ## 0.7.1
 
 ### Fixed
