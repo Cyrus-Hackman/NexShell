@@ -963,5 +963,4 @@ Name = Name
 Type = Type
 Loading = Loading
 Empty = Empty
-
 Cut = 잘라내기
