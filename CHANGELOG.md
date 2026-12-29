@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.6
+
+### New
+
+- Added a built-in File Manager with folder navigation, history, breadcrumbs, filtering, sorting, hidden-file controls, Quick Access, and drive browsing.
+- Added multi-select, New Folder, Rename (`F2`), Copy/Cut/Paste, and Delete to the Recycle Bin.
+
 ## 0.7.5
 
 ### Fixed
