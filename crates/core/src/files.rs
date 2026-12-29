@@ -51,10 +51,24 @@ pub struct Browser {
     pub error: Option<String>,
     pub loading: bool,
     pub selected: Option<usize>,
+    /// Additional rows selected with Ctrl or Shift.
+    pub selected_many: Vec<usize>,
+    pub selection_anchor: Option<usize>,
+    /// Paths copied or cut inside this file manager.
+    pub clipboard: Vec<String>,
+    pub clipboard_cut: bool,
+    /// A filename is being entered for create or rename.
+    pub naming: Option<NameAction>,
     pub sort: SortBy,
     pub ascending: bool,
     pub show_hidden: bool,
     pub editing_path: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NameAction {
+    NewFolder,
+    Rename(String),
 }
 
 impl Browser {
@@ -112,6 +126,8 @@ impl Browser {
         self.loading = true;
         self.error = None;
         self.selected = None;
+        self.selected_many.clear();
+        self.selection_anchor = None;
         self.editing_path = false;
     }
 
@@ -123,6 +139,8 @@ impl Browser {
         self.error = error;
         self.loading = false;
         self.selected = None;
+        self.selected_many.clear();
+        self.selection_anchor = None;
     }
 
     pub fn toggle_sort(&mut self, by: SortBy) {
@@ -133,6 +151,8 @@ impl Browser {
             self.ascending = !matches!(by, SortBy::Modified | SortBy::Size);
         }
         self.selected = None;
+        self.selected_many.clear();
+        self.selection_anchor = None;
     }
 
     pub fn visible(&self, filter: &str) -> Vec<&Entry> {

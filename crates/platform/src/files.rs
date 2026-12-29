@@ -65,6 +65,80 @@ pub fn list_dir(dir: &str) -> std::result::Result<Vec<Entry>, String> {
     Ok(out)
 }
 
+/// Create a directory below `parent`.
+pub fn create_dir(parent: &str, name: &str) -> std::result::Result<(), String> {
+    validate_name(name)?;
+    std::fs::create_dir(std::path::Path::new(parent).join(name)).map_err(|e| e.to_string())
+}
+
+/// Rename one file or directory without changing its parent.
+pub fn rename(path: &str, name: &str) -> std::result::Result<(), String> {
+    validate_name(name)?;
+    let source = std::path::Path::new(path);
+    let parent = source.parent().ok_or_else(|| "This item cannot be renamed".to_string())?;
+    std::fs::rename(source, parent.join(name)).map_err(|e| e.to_string())
+}
+
+fn validate_name(name: &str) -> std::result::Result<(), String> {
+    if name.trim().is_empty() || name == "." || name == ".." || name.chars().any(|c| "<>:\"/\\|?*".contains(c) || c.is_control()) {
+        Err("Enter a valid file name".into())
+    } else {
+        Ok(())
+    }
+}
+
+/// Copy or move paths to a destination directory, using the Windows shell for conflict handling.
+pub fn transfer(paths: &[String], destination: &str, move_items: bool) -> std::result::Result<(), String> {
+    if paths.is_empty() {
+        return Ok(());
+    }
+    let mut from: Vec<u16> = paths.iter().flat_map(|p| p.encode_utf16().chain(std::iter::once(0))).collect();
+    from.push(0);
+    let mut to: Vec<u16> = destination.encode_utf16().chain(std::iter::once(0)).collect();
+    use windows::Win32::UI::Shell::{SHFileOperationW, SHFILEOPSTRUCTW};
+    let mut op = SHFILEOPSTRUCTW {
+        hwnd: windows::Win32::Foundation::HWND(0),
+        wFunc: if move_items { 1 } else { 2 },
+        pFrom: windows::core::PCWSTR(from.as_ptr()),
+        pTo: windows::core::PCWSTR(to.as_mut_ptr()),
+        fFlags: 0,
+        fAnyOperationsAborted: windows::Win32::Foundation::BOOL(0),
+        hNameMappings: std::ptr::null_mut(),
+        lpszProgressTitle: windows::core::PCWSTR::null(),
+    };
+    let code = unsafe { SHFileOperationW(&mut op) };
+    if code == 0 && op.fAnyOperationsAborted.0 == 0 {
+        Ok(())
+    } else {
+        Err(format!("Windows file operation failed ({code})"))
+    }
+}
+
+/// Delete paths into the Recycle Bin. Windows can restore them from there.
+pub fn recycle(paths: &[String]) -> std::result::Result<(), String> {
+    if paths.is_empty() {
+        return Ok(());
+    }
+    let from: Vec<u16> = paths.iter().flat_map(|p| p.encode_utf16().chain(std::iter::once(0))).chain(std::iter::once(0)).collect();
+    use windows::Win32::UI::Shell::{SHFileOperationW, SHFILEOPSTRUCTW};
+    let mut op = SHFILEOPSTRUCTW {
+        hwnd: windows::Win32::Foundation::HWND(0),
+        wFunc: 3,
+        pFrom: windows::core::PCWSTR(from.as_ptr()),
+        pTo: windows::core::PCWSTR::null(),
+        fFlags: 0x0040 | 0x0010,
+        fAnyOperationsAborted: windows::Win32::Foundation::BOOL(0),
+        hNameMappings: std::ptr::null_mut(),
+        lpszProgressTitle: windows::core::PCWSTR::null(),
+    };
+    let code = unsafe { SHFileOperationW(&mut op) };
+    if code == 0 && op.fAnyOperationsAborted.0 == 0 {
+        Ok(())
+    } else {
+        Err(format!("Windows file operation failed ({code})"))
+    }
+}
+
 /// Somebody watches a folder for as long as this is kept.
 pub struct Watch(Arc<OwnedHandle>);
 impl Drop for Watch {

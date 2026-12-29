@@ -1855,6 +1855,18 @@ impl App {
                 st.fm.places = places;
                 self.dirty |= topic::VIEW;
             }
+            Msg::FmDone(result, transfer) => match result {
+                Ok(()) => {
+                    if transfer && st.fm.clipboard_cut {
+                        st.fm.clipboard.clear();
+                        st.fm.clipboard_cut = false;
+                    }
+                    st.fm.refresh();
+                    jobs::list_dir(&self.link, st.fm.path.clone());
+                    self.dirty |= topic::VIEW;
+                }
+                Err(err) => self.say(tr("That did not work"), &err),
+            },
             Msg::Reads(yes) => {
                 st.reads = Some(yes);
                 self.dirty |= topic::LISTS;

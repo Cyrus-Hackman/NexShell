@@ -1445,6 +1445,8 @@ impl App {
             Field::Clips => self.first_clip(),
             Field::FilesFilter => {
                 self.st.fm.selected = None;
+                self.st.fm.selected_many.clear();
+                self.st.fm.selection_anchor = None;
                 self.dirty |= topic::VIEW;
             }
             _ => {}
@@ -1475,23 +1477,63 @@ impl App {
         let letters = self.shown.menu.as_ref().is_some_and(|m| m.what == What::Menu(Menu::Letters));
         let searching = self.panel() == Some(&What::Start) && !self.st.draft(Field::Search).trim().is_empty();
         match k {
+            VK_A if ctrl && !menu && self.panel() == Some(&What::Files) && self.st.field.is_none() && !self.st.fm.editing_path && self.st.fm.naming.is_none() => {
+                let n = self.st.fm.visible(self.st.draft(Field::FilesFilter)).len();
+                self.st.fm.selected_many = (0..n).collect();
+                self.st.fm.selected = n.checked_sub(1);
+                self.st.fm.selection_anchor = Some(0).filter(|_| n > 0);
+                self.dirty |= topic::VIEW;
+                return;
+            }
+            VK_C | VK_X if ctrl && !menu && self.panel() == Some(&What::Files) && self.st.field.is_none() && !self.st.fm.editing_path && self.st.fm.naming.is_none() => {
+                self.act(Act::FilesCopy(k == VK_X), self.keyboard());
+                return;
+            }
+            VK_V if ctrl && !menu && self.panel() == Some(&What::Files) && self.st.field.is_none() && !self.st.fm.editing_path && self.st.fm.naming.is_none() => {
+                self.act(Act::FilesPaste, self.keyboard());
+                return;
+            }
+            VK_F2 if !menu && self.panel() == Some(&What::Files) && self.st.field.is_none() && !self.st.fm.editing_path && self.st.fm.selected.is_some() && self.st.fm.naming.is_none() => {
+                self.act(Act::FilesRename, self.keyboard());
+                return;
+            }
+            VK_DELETE if !menu && self.panel() == Some(&What::Files) && self.st.field.is_none() && !self.st.fm.editing_path && self.st.fm.naming.is_none() => {
+                self.act(Act::FilesDelete, self.keyboard());
+                return;
+            }
             VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN if ctrl && !menu && self.move_tile(k) => return,
+            VK_ESCAPE if self.panel() == Some(&What::Files) && self.st.fm.naming.is_some() => {
+                self.st.fm.naming = None;
+                self.st.drafts.remove(&Field::FilesName);
+                self.set_field(None);
+                self.dirty |= topic::VIEW | topic::EDIT;
+                return;
+            }
             VK_ESCAPE if self.panel() == Some(&What::Files) && self.st.fm.editing_path => {
                 self.st.fm.editing_path = false;
                 self.set_field(None);
                 self.dirty |= topic::VIEW;
                 return;
             }
-            VK_UP | VK_DOWN if !menu && self.panel() == Some(&What::Files) && !self.st.fm.editing_path => {
+            VK_UP | VK_DOWN if !menu && self.panel() == Some(&What::Files) && !self.st.fm.editing_path && self.st.fm.naming.is_none() => {
                 let n = self.st.fm.visible(self.st.draft(Field::FilesFilter)).len();
                 if n > 0 {
                     let cur = self.st.fm.selected.unwrap_or(if k == VK_UP { 0 } else { n - 1 });
-                    self.st.fm.selected = Some((cur + if k == VK_UP { n - 1 } else { 1 }) % n);
+                    let next = (cur + if k == VK_UP { n - 1 } else { 1 }) % n;
+                    self.st.fm.selected = Some(next);
+                    if shift {
+                        let anchor = *self.st.fm.selection_anchor.get_or_insert(cur);
+                        let (lo, hi) = (anchor.min(next), anchor.max(next));
+                        self.st.fm.selected_many = (lo..=hi).collect();
+                    } else {
+                        self.st.fm.selected_many.clear();
+                        self.st.fm.selection_anchor = Some(next);
+                    }
                     self.dirty |= topic::VIEW;
                 }
                 return;
             }
-            VK_RETURN if !menu && self.panel() == Some(&What::Files) && !self.st.fm.editing_path => {
+            VK_RETURN if !menu && self.panel() == Some(&What::Files) && !self.st.fm.editing_path && self.st.fm.naming.is_none() => {
                 if let Some(i) = self.st.fm.selected {
                     let target = self.st.fm.visible(self.st.draft(Field::FilesFilter)).get(i).map(|e| (e.path.clone(), e.is_dir));
                     if let Some((path, is_dir)) = target {

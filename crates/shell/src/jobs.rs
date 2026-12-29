@@ -106,6 +106,7 @@ pub enum Msg {
     Documents(u64, Vec<String>),
     Files(String, Vec<os::files::Hit>),
     Dir(u64, String, Result<Vec<smooth_core::files::Entry>, String>),
+    FmDone(Result<(), String>, bool),
     Places(Vec<smooth_core::files::Place>),
     Weather(u64, Option<Weather>),
     Towns(u64, Vec<Town>),
@@ -423,6 +424,24 @@ pub fn list_dir(link: &Link, path: String) {
 pub fn places(link: &Link) {
     let link = link.clone();
     thread("fm-places", move || link.send(Msg::Places(os::files::places())));
+}
+pub fn fm_name(link: &Link, path: String, name: String, action: smooth_core::files::NameAction) {
+    let link = link.clone();
+    thread("fm-name", move || {
+        let result = match action {
+            smooth_core::files::NameAction::NewFolder => os::files::create_dir(&path, &name),
+            smooth_core::files::NameAction::Rename(old) => os::files::rename(&old, &name),
+        };
+        link.send(Msg::FmDone(result, false));
+    });
+}
+pub fn fm_transfer(link: &Link, paths: Vec<String>, destination: String, move_items: bool) {
+    let link = link.clone();
+    thread("fm-transfer", move || link.send(Msg::FmDone(os::files::transfer(&paths, &destination, move_items), true)));
+}
+pub fn fm_recycle(link: &Link, paths: Vec<String>) {
+    let link = link.clone();
+    thread("fm-recycle", move || link.send(Msg::FmDone(os::files::recycle(&paths), false)));
 }
 /// Without this one, and with the next in its place.
 pub fn forget_recent(link: &Link, path: String) {

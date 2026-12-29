@@ -834,6 +834,8 @@ impl App {
             Act::FilesHidden => {
                 self.st.fm.show_hidden ^= true;
                 self.st.fm.selected = None;
+                self.st.fm.selected_many.clear();
+                self.st.fm.selection_anchor = None;
                 self.dirty |= topic::VIEW;
             }
             Act::FilesEditPath => {
@@ -850,12 +852,31 @@ impl App {
             }
             Act::FilesSelect(idx) => {
                 let target = self.st.fm.visible(self.st.draft(Field::FilesFilter)).get(idx).map(|e| (e.path.clone(), e.is_dir));
-                if self.st.fm.selected == Some(idx) {
+                let (ctrl, shift) = (win::held(windows::Win32::UI::Input::KeyboardAndMouse::VK_CONTROL), win::held(VK_SHIFT));
+                if ctrl {
+                    self.st.fm.selection_anchor = Some(idx);
+                    if self.st.fm.selected_many.contains(&idx) {
+                        self.st.fm.selected_many.retain(|i| *i != idx);
+                        self.st.fm.selected = self.st.fm.selected_many.last().copied();
+                    } else {
+                        self.st.fm.selected_many.push(idx);
+                        self.st.fm.selected = Some(idx);
+                    }
+                    self.dirty |= topic::VIEW;
+                } else if shift {
+                    let anchor = self.st.fm.selection_anchor.or(self.st.fm.selected).unwrap_or(idx);
+                    let (lo, hi) = (anchor.min(idx), anchor.max(idx));
+                    self.st.fm.selected_many = (lo..=hi).collect();
+                    self.st.fm.selected = Some(idx);
+                    self.dirty |= topic::VIEW;
+                } else if self.st.fm.selected == Some(idx) && self.st.fm.selected_many.len() <= 1 {
                     if let Some((path, is_dir)) = target {
                         self.act(Act::FilesOpenEntry(path, is_dir), at);
                     }
                 } else {
                     self.st.fm.selected = Some(idx);
+                    self.st.fm.selected_many.clear();
+                    self.st.fm.selection_anchor = Some(idx);
                     self.dirty |= topic::VIEW;
                 }
             }
@@ -884,6 +905,65 @@ impl App {
                     }
                     util::run(&fallback, &format!("-NoExit -Command \"Set-Location -LiteralPath '{}'\"", dir.replace('\'', "''")), false);
                 });
+            }
+            Act::FilesNewFolder => {
+                self.st.fm.naming = Some(smooth_core::files::NameAction::NewFolder);
+                self.st.drafts.insert(Field::FilesName, TextBox::new(tr("New folder")));
+                self.st.drafts.get_mut(&Field::FilesName).unwrap().select_all();
+                self.set_field(Some(Field::FilesName));
+                self.dirty |= topic::VIEW | topic::EDIT;
+            }
+            Act::FilesRename => {
+                if let Some((path, name)) = self.st.fm.selected.and_then(|idx| self.st.fm.visible(self.st.draft(Field::FilesFilter)).get(idx).map(|e| (e.path.clone(), e.name.clone()))) {
+                    self.st.fm.naming = Some(smooth_core::files::NameAction::Rename(path));
+                    self.st.drafts.insert(Field::FilesName, TextBox::new(&name));
+                    self.st.drafts.get_mut(&Field::FilesName).unwrap().select_all();
+                    self.set_field(Some(Field::FilesName));
+                    self.dirty |= topic::VIEW | topic::EDIT;
+                }
+            }
+            Act::FilesCopy(cut) => {
+                let paths = fm_selected_paths(&self.st.fm, self.st.draft(Field::FilesFilter));
+                if !paths.is_empty() && !self.run.hands_off {
+                    let _ = clipboard::write_files(self.link_host(), &paths, cut);
+                }
+                self.st.fm.clipboard = paths;
+                self.st.fm.clipboard_cut = cut;
+                self.st.fm.selected_many.clear();
+                self.dirty |= topic::VIEW;
+            }
+            Act::FilesCopyOne(path, cut) => {
+                if !self.run.hands_off {
+                    let _ = clipboard::write_files(self.link_host(), std::slice::from_ref(&path), cut);
+                }
+                self.st.fm.clipboard = vec![path];
+                self.st.fm.clipboard_cut = cut;
+                self.dirty |= topic::VIEW;
+            }
+            Act::FilesPaste => {
+                if self.st.fm.clipboard.is_empty() && !self.run.hands_off {
+                    if let Some((paths, cut)) = clipboard::read_files(self.link_host()) {
+                        self.st.fm.clipboard = paths;
+                        self.st.fm.clipboard_cut = cut;
+                    }
+                }
+                if !self.st.fm.clipboard.is_empty() {
+                    jobs::fm_transfer(&self.link, self.st.fm.clipboard.clone(), self.st.fm.path.clone(), self.st.fm.clipboard_cut);
+                }
+            }
+            Act::FilesDelete => {
+                let paths = fm_selected_paths(&self.st.fm, self.st.draft(Field::FilesFilter));
+                if !paths.is_empty() {
+                    jobs::fm_recycle(&self.link, paths);
+                }
+            }
+            Act::FilesDeleteOne(path) => jobs::fm_recycle(&self.link, vec![path]),
+            Act::FilesRenameOne(path, name) => {
+                self.st.fm.naming = Some(smooth_core::files::NameAction::Rename(path));
+                self.st.drafts.insert(Field::FilesName, TextBox::new(&name));
+                self.st.drafts.get_mut(&Field::FilesName).unwrap().select_all();
+                self.set_field(Some(Field::FilesName));
+                self.dirty |= topic::VIEW | topic::EDIT;
             }
             Act::Quit => self.quit(),
             Act::RestartExplorer => util::thread("explorer", || {
@@ -1138,6 +1218,16 @@ impl App {
                 }
                 self.dirty |= topic::VIEW | topic::EDIT;
             }
+            Field::FilesName => {
+                let action = self.st.fm.naming.take();
+                self.set_field(None);
+                if !text.is_empty() {
+                    if let Some(action) = action {
+                        jobs::fm_name(&self.link, self.st.fm.path.clone(), text, action);
+                    }
+                }
+                self.dirty |= topic::VIEW | topic::EDIT;
+            }
             Field::FolderName => self.set_field(None),
             Field::Todo | Field::Agenda => {
                 let today = self.st.today();
@@ -1268,4 +1358,15 @@ impl App {
         let old = self.st.now - 90 * 86400;
         self.st.own.retain(|e| e.start > old);
     }
+}
+
+fn fm_selected_paths(fm: &smooth_core::files::Browser, filter: &str) -> Vec<String> {
+    let visible = fm.visible(filter);
+    let mut indices = fm.selected_many.clone();
+    if indices.is_empty() {
+        indices.extend(fm.selected);
+    }
+    indices.sort_unstable();
+    indices.dedup();
+    indices.into_iter().filter_map(|i| visible.get(i).map(|e| e.path.clone())).collect()
 }

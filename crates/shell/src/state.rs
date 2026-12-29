@@ -195,6 +195,8 @@ pub enum Field {
     FilesPath,
     /// Filter-as-you-type in the file manager.
     FilesFilter,
+    /// Filename entry for create or rename in the file manager.
+    FilesName,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -418,6 +420,14 @@ pub enum Act {
     FilesSelect(usize),
     FilesOpenEntry(String, bool),
     FilesTerminal(String),
+    FilesNewFolder,
+    FilesRename,
+    FilesCopy(bool),
+    FilesCopyOne(String, bool),
+    FilesPaste,
+    FilesDelete,
+    FilesDeleteOne(String),
+    FilesRenameOne(String, String),
     Quit,
     RestartExplorer,
 }

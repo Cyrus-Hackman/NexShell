@@ -964,3 +964,5 @@ Name = Name
 Type = Type
 Loading = Loading
 Empty = Empty
+
+Cut = Potong

@@ -204,6 +204,12 @@ fn items(st: &State, ctx: Ctx, m: &Menu) -> Vec<Option<Item>> {
                 i(if *is_dir { g::FOLDER } else { g::WINDOW }, tr("Open"), Act::FilesOpenEntry(path.clone(), *is_dir)),
                 i(g::FOLDER, tr("Show in folder"), Act::Reveal(path.clone())),
                 i(g::COPY, tr("Copy the path"), Act::Copy(path.clone())),
+                None,
+                i(g::COPY, tr("Copy"), Act::FilesCopyOne(path.clone(), false)),
+                i(g::EDIT, tr("Cut"), Act::FilesCopyOne(path.clone(), true)),
+                i(g::PASTE, tr("Paste"), Act::FilesPaste),
+                i(g::EDIT, tr("Rename"), Act::FilesRenameOne(path.clone(), std::path::Path::new(path).file_name().unwrap_or_default().to_string_lossy().into_owned())),
+                bad(g::DELETE, tr("Delete"), Act::FilesDeleteOne(path.clone())),
             ];
             if *is_dir {
                 v.push(None);

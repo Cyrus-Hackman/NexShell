@@ -245,6 +245,21 @@ fn put(format: u32, data: &[u8]) -> bool {
 pub fn write(owner: isize, c: &Clip) -> bool {
     write_as(owner, c, false)
 }
+/// Put filesystem paths on the Windows clipboard with the shell's copy or move hint.
+pub fn write_files(owner: isize, paths: &[String], move_items: bool) -> bool {
+    if !write(owner, &Clip::Files(paths.to_vec())) {
+        return false;
+    }
+    let Some(_open) = Open::new(owner) else { return false };
+    unsafe { put(RegisterClipboardFormatW(w!("Preferred DropEffect")), &(if move_items { 2u32 } else { 1u32 }).to_le_bytes()) }
+}
+/// Read filesystem paths from the Windows clipboard, including whether the source marked them for moving.
+pub fn read_files(owner: isize) -> Option<(Vec<String>, bool)> {
+    let _open = Open::new(owner)?;
+    let Clip::Files(paths) = read_open()? else { return None };
+    let effect = unsafe { bytes(RegisterClipboardFormatW(w!("Preferred DropEffect"))) }.and_then(|b| b.get(..4).and_then(|b| b.try_into().ok()).map(u32::from_le_bytes));
+    Some((paths, effect == Some(2)))
+}
 /// The same for a login code or a password: it can be pasted, but Windows is asked not to keep it in its clipboard history
 /// or send it to other devices, and other programs that keep what is copied are asked to leave it out.
 pub fn write_secret(owner: isize, t: &str) -> bool {

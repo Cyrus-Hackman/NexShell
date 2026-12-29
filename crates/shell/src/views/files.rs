@@ -71,7 +71,13 @@ pub fn draw(ui: &mut Ui) {
     top.cut_left(4.0);
     let ref_r = top.cut_left(32.0);
     btn(ui, ref_r, g::REFRESH, tr("Refresh"), Act::FilesRefresh, false);
-    top.cut_left(10.0);
+    top.cut_left(4.0);
+    let new_r = top.cut_left(32.0);
+    btn(ui, new_r, g::ADD, tr("New folder"), Act::FilesNewFolder, false);
+    top.cut_left(6.0);
+    let paste_r = top.cut_left(32.0);
+    btn(ui, paste_r, g::PASTE, tr("Paste"), Act::FilesPaste, !st.fm.clipboard.is_empty());
+    top.cut_left(8.0);
 
     // Right toolbar buttons
     let close_r = top.cut_right(32.0);
@@ -90,7 +96,9 @@ pub fn draw(ui: &mut Ui) {
     top.cut_right(10.0);
 
     // Breadcrumb / editable path bar
-    if st.fm.editing_path {
+    if st.fm.naming.is_some() {
+        ui.field(top, Field::FilesName, if matches!(st.fm.naming.as_ref(), Some(smooth_core::files::NameAction::Rename(_))) { tr("Rename") } else { tr("New folder") }, Some(g::FILE), 12.0);
+    } else if st.fm.editing_path {
         ui.field(top, Field::FilesPath, tr("Path"), Some(g::FOLDER), 12.0);
     } else {
         ui.plate(top, 12.0, c.well);
@@ -215,7 +223,7 @@ pub fn body(ui: &mut Ui) {
     let (name_w, mod_w, kind_w, size_w) = col_widths(a.w);
     for (idx, entry) in vis.iter().enumerate() {
         let mut r = a.cut_top(ROW_H);
-        let selected = st.fm.selected == Some(idx);
+        let selected = st.fm.selected == Some(idx) || st.fm.selected_many.contains(&idx);
         if selected {
             ui.plate(r, 10.0, c.raised);
         }
