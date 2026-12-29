@@ -1481,7 +1481,7 @@ impl App {
                 let n = self.st.fm.visible(self.st.draft(Field::FilesFilter)).len();
                 self.st.fm.selected_many = (0..n).collect();
                 self.st.fm.selected = n.checked_sub(1);
-                self.st.fm.selection_anchor = Some(0).filter(|_| n > 0);
+                self.st.fm.selection_anchor = (n > 0).then_some(0);
                 self.dirty |= topic::VIEW;
                 return;
             }
