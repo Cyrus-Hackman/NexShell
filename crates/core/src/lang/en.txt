@@ -27,5 +27,3 @@
 @add_plain = at, @
 @add_midday = noon
 @add_tonight = tonight
-System Information = System Information
-Windows Terminal (Admin) = Windows Terminal (Admin)
