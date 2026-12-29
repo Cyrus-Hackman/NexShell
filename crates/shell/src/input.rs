@@ -1277,6 +1277,7 @@ impl App {
             What::Start => Some(Field::Search),
             What::Clips => Some(Field::Clips),
             What::Settings(_) => Some(Field::Find),
+            What::Files if !self.st.fm.editing_path => Some(Field::FilesFilter),
             _ => None,
         }
     }
@@ -1442,6 +1443,10 @@ impl App {
             Field::Town => self.later(Tick::Towns, 350),
             Field::Filter => self.filter_switcher(),
             Field::Clips => self.first_clip(),
+            Field::FilesFilter => {
+                self.st.fm.selected = None;
+                self.dirty |= topic::VIEW;
+            }
             _ => {}
         }
     }
@@ -1471,6 +1476,34 @@ impl App {
         let searching = self.panel() == Some(&What::Start) && !self.st.draft(Field::Search).trim().is_empty();
         match k {
             VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN if ctrl && !menu && self.move_tile(k) => return,
+            VK_ESCAPE if self.panel() == Some(&What::Files) && self.st.fm.editing_path => {
+                self.st.fm.editing_path = false;
+                self.set_field(None);
+                self.dirty |= topic::VIEW;
+                return;
+            }
+            VK_UP | VK_DOWN if !menu && self.panel() == Some(&What::Files) && !self.st.fm.editing_path => {
+                let n = self.st.fm.visible(self.st.draft(Field::FilesFilter)).len();
+                if n > 0 {
+                    let cur = self.st.fm.selected.unwrap_or(if k == VK_UP { 0 } else { n - 1 });
+                    self.st.fm.selected = Some((cur + if k == VK_UP { n - 1 } else { 1 }) % n);
+                    self.dirty |= topic::VIEW;
+                }
+                return;
+            }
+            VK_RETURN if !menu && self.panel() == Some(&What::Files) && !self.st.fm.editing_path => {
+                if let Some(i) = self.st.fm.selected {
+                    let target = self.st.fm.visible(self.st.draft(Field::FilesFilter)).get(i).map(|e| (e.path.clone(), e.is_dir));
+                    if let Some((path, is_dir)) = target {
+                        self.act(Act::FilesOpenEntry(path, is_dir), self.keyboard());
+                    }
+                }
+                return;
+            }
+            VK_BACK if !menu && self.panel() == Some(&What::Files) && !self.st.fm.editing_path && self.st.draft(Field::FilesFilter).is_empty() => {
+                self.act(Act::FilesUp, self.keyboard());
+                return;
+            }
             VK_ESCAPE if self.shown.submenu.is_some() => return self.close_submenu(),
             VK_ESCAPE if menu => return self.leave_menu(),
             VK_ESCAPE if self.st.start_folder.is_some() => {

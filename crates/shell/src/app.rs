@@ -1842,6 +1842,19 @@ impl App {
                     self.dirty |= topic::SEARCH;
                 }
             }
+            Msg::Dir(turn, path, res) => {
+                if jobs::DIR.counts(turn) {
+                    match res {
+                        Ok(entries) => st.fm.set_entries(&path, entries, None),
+                        Err(err) => st.fm.set_entries(&path, vec![], Some(err)),
+                    }
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Msg::Places(places) => {
+                st.fm.places = places;
+                self.dirty |= topic::VIEW;
+            }
             Msg::Reads(yes) => {
                 st.reads = Some(yes);
                 self.dirty |= topic::LISTS;
@@ -2845,6 +2858,18 @@ impl App {
                 }
                 self.st.autostart = crate::install::autostart();
                 self.st.claude_ready = crate::install::claude_ready();
+            }
+            What::Files => {
+                jobs::places(&self.link);
+                if self.st.fm.path.is_empty() {
+                    let start = std::env::var("USERPROFILE").ok().filter(|p| !p.is_empty()).unwrap_or_else(|| r"C:\".into());
+                    self.st.fm.navigate(start);
+                } else {
+                    self.st.fm.refresh();
+                }
+                self.st.fm.editing_path = false;
+                self.st.drafts.insert(Field::FilesPath, TextBox::new(&self.st.fm.path));
+                jobs::list_dir(&self.link, self.st.fm.path.clone());
             }
             _ => {}
         }

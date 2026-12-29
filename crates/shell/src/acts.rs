@@ -791,6 +791,100 @@ impl App {
                 self.close(false);
                 crate::pick::colour(&self.link);
             }
+            Act::FilesGo(path) => {
+                if self.st.fm.navigate(path.clone()) {
+                    self.st.drafts.remove(&Field::FilesFilter);
+                    self.st.drafts.insert(Field::FilesPath, TextBox::new(&self.st.fm.path));
+                    jobs::list_dir(&self.link, self.st.fm.path.clone());
+                    self.dirty |= topic::VIEW | topic::EDIT;
+                }
+            }
+            Act::FilesBack => {
+                if let Some(p) = self.st.fm.go_back() {
+                    self.st.drafts.remove(&Field::FilesFilter);
+                    self.st.drafts.insert(Field::FilesPath, TextBox::new(&p));
+                    jobs::list_dir(&self.link, p);
+                    self.dirty |= topic::VIEW | topic::EDIT;
+                }
+            }
+            Act::FilesForward => {
+                if let Some(p) = self.st.fm.go_forward() {
+                    self.st.drafts.remove(&Field::FilesFilter);
+                    self.st.drafts.insert(Field::FilesPath, TextBox::new(&p));
+                    jobs::list_dir(&self.link, p);
+                    self.dirty |= topic::VIEW | topic::EDIT;
+                }
+            }
+            Act::FilesUp => {
+                if let Some(p) = self.st.fm.go_up() {
+                    self.st.drafts.remove(&Field::FilesFilter);
+                    self.st.drafts.insert(Field::FilesPath, TextBox::new(&p));
+                    jobs::list_dir(&self.link, p);
+                    self.dirty |= topic::VIEW | topic::EDIT;
+                }
+            }
+            Act::FilesRefresh => {
+                if !self.st.fm.path.is_empty() {
+                    self.st.fm.refresh();
+                    jobs::places(&self.link);
+                    jobs::list_dir(&self.link, self.st.fm.path.clone());
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::FilesHidden => {
+                self.st.fm.show_hidden ^= true;
+                self.st.fm.selected = None;
+                self.dirty |= topic::VIEW;
+            }
+            Act::FilesEditPath => {
+                self.st.fm.editing_path = true;
+                let mut tb = TextBox::new(&self.st.fm.path);
+                tb.select_all();
+                self.st.drafts.insert(Field::FilesPath, tb);
+                self.set_field(Some(Field::FilesPath));
+                self.dirty |= topic::VIEW | topic::EDIT;
+            }
+            Act::FilesSort(by) => {
+                self.st.fm.toggle_sort(by);
+                self.dirty |= topic::VIEW;
+            }
+            Act::FilesSelect(idx) => {
+                let target = self.st.fm.visible(self.st.draft(Field::FilesFilter)).get(idx).map(|e| (e.path.clone(), e.is_dir));
+                if self.st.fm.selected == Some(idx) {
+                    if let Some((path, is_dir)) = target {
+                        self.act(Act::FilesOpenEntry(path, is_dir), at);
+                    }
+                } else {
+                    self.st.fm.selected = Some(idx);
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::FilesOpenEntry(path, is_dir) => {
+                if is_dir {
+                    self.act(Act::FilesGo(path), at);
+                } else {
+                    util::thread("open-file", move || {
+                        util::open(&path);
+                    });
+                }
+            }
+            Act::FilesTerminal(dir) => {
+                util::thread("fm-terminal", move || {
+                    let local = std::env::var("LOCALAPPDATA").ok();
+                    let path = std::env::var("PATH").ok();
+                    let sys = util::system("");
+                    let sys = sys.trim_end_matches(['\\', '/']);
+                    let candidates = terminal_candidates(local.as_deref(), path.as_deref(), sys);
+                    let fallback = candidates.last().cloned().unwrap_or_else(|| util::system(r"WindowsPowerShell\v1.0\powershell.exe"));
+                    let args = format!("-d \"{}\"", dir);
+                    for candidate in &candidates[..candidates.len().saturating_sub(1)] {
+                        if std::fs::symlink_metadata(candidate).is_ok() && util::run(candidate, &args, false) {
+                            return;
+                        }
+                    }
+                    util::run(&fallback, &format!("-NoExit -Command \"Set-Location -LiteralPath '{}'\"", dir.replace('\'', "''")), false);
+                });
+            }
             Act::Quit => self.quit(),
             Act::RestartExplorer => util::thread("explorer", || {
                 let mut pids: Vec<u32> = taskbar::explorer_bars().into_iter().map(wins::pid).collect();
@@ -1035,7 +1129,15 @@ impl App {
             a.dirty |= topic::EDIT;
         };
         match f {
-            Field::Search | Field::Filter | Field::Clips | Field::Find => {}
+            Field::Search | Field::Filter | Field::Clips | Field::Find | Field::FilesFilter => {}
+            Field::FilesPath => {
+                self.st.fm.editing_path = false;
+                self.set_field(None);
+                if !text.is_empty() && self.st.fm.navigate(text) {
+                    jobs::list_dir(&self.link, self.st.fm.path.clone());
+                }
+                self.dirty |= topic::VIEW | topic::EDIT;
+            }
             Field::FolderName => self.set_field(None),
             Field::Todo | Field::Agenda => {
                 let today = self.st.today();

@@ -58,6 +58,8 @@ pub enum What {
     /// A notification on a card in a corner of the screen.
     Note,
     Settings(Page),
+    /// Built-in file manager (Phase 1 MVP).
+    Files,
     Welcome(u8),
 }
 
@@ -84,6 +86,8 @@ pub enum Menu {
     /// Asks first: many uninstallers do not.
     Uninstall(String),
     File(String),
+    /// Right-click menu for an entry in the built-in file manager.
+    FmEntry(String, bool),
     Bar,
     /// The tools of Windows, as under Win+X.
     System,
@@ -187,6 +191,10 @@ pub enum Field {
     Clips,
     /// The search in the settings.
     Find,
+    /// Editable path bar in the file manager.
+    FilesPath,
+    /// Filter-as-you-type in the file manager.
+    FilesFilter,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -399,6 +407,17 @@ pub enum Act {
     LookForUpdate,
     Update,
     ColorPicker,
+    FilesGo(String),
+    FilesBack,
+    FilesForward,
+    FilesUp,
+    FilesRefresh,
+    FilesHidden,
+    FilesEditPath,
+    FilesSort(smooth_core::files::SortBy),
+    FilesSelect(usize),
+    FilesOpenEntry(String, bool),
+    FilesTerminal(String),
     Quit,
     RestartExplorer,
 }
@@ -795,6 +814,8 @@ pub struct State {
     pub installed: bool,
     /// How far the settings were moved from the middle of the screen.
     pub settings_at: (f32, f32),
+    /// Built-in file manager state.
+    pub fm: smooth_core::files::Browser,
 }
 
 /// A screen, as the settings list it.
@@ -974,6 +995,7 @@ impl State {
             autostart: false,
             installed: false,
             settings_at: (0.0, 0.0),
+            fm: smooth_core::files::Browser::new(),
         }
     }
     /// Whether things move, or are where they belong at once.

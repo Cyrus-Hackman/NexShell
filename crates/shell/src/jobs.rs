@@ -40,6 +40,7 @@ pub static TOWNS: Turn = Turn(AtomicU64::new(0));
 pub static CALENDARS: Turn = Turn(AtomicU64::new(0));
 pub static GITHUB: Turn = Turn(AtomicU64::new(0));
 pub static DOCUMENTS: Turn = Turn(AtomicU64::new(0));
+pub static DIR: Turn = Turn(AtomicU64::new(0));
 
 /// Everything that arrives from other threads. A number in front is the turn it belongs to.
 pub enum Msg {
@@ -104,6 +105,8 @@ pub enum Msg {
     /// The last files of the app whose menu was opened.
     Documents(u64, Vec<String>),
     Files(String, Vec<os::files::Hit>),
+    Dir(u64, String, Result<Vec<smooth_core::files::Entry>, String>),
+    Places(Vec<smooth_core::files::Place>),
     Weather(u64, Option<Weather>),
     Towns(u64, Vec<Town>),
     /// Latitude and longitude of this computer, if Windows tells.
@@ -409,6 +412,17 @@ pub fn recent(link: &Link) {
 pub fn documents(link: &Link, id: String) {
     let (link, turn) = (link.clone(), DOCUMENTS.next());
     thread("documents", move || link.send(Msg::Documents(turn, os::jumps::recent(&id))));
+}
+pub fn list_dir(link: &Link, path: String) {
+    let (link, turn) = (link.clone(), DIR.next());
+    thread("fm-dir", move || {
+        let res = os::files::list_dir(&path);
+        link.send(Msg::Dir(turn, path, res));
+    });
+}
+pub fn places(link: &Link) {
+    let link = link.clone();
+    thread("fm-places", move || link.send(Msg::Places(os::files::places())));
 }
 /// Without this one, and with the next in its place.
 pub fn forget_recent(link: &Link, path: String) {

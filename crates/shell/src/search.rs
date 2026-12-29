@@ -175,8 +175,9 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
             v.push(app_hit(st, a, s + known + habit(&a.id)));
         }
     }
-    let commands: [(&'static str, char, Act); 18] = [
+    let commands: [(&'static str, char, Act); 19] = [
         ("Settings", g::SETTINGS, Act::Open(What::Settings(Page::General))),
+        ("NexShell Files", g::FOLDER, Act::Open(What::Files)),
         ("Lock", g::LOCK, Act::Session(Session::Lock)),
         ("Sleep", g::MOON, Act::Session(Session::Sleep)),
         ("Hibernate", g::HIBERNATE, Act::Session(Session::Hibernate)),

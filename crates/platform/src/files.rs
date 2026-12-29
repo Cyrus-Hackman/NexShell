@@ -2,14 +2,68 @@
 mod everything;
 pub use everything::search as everything;
 
+use smooth_core::files::{extension_kind, Entry, Place, PlaceIcon};
+use std::os::windows::fs::MetadataExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::sync::Arc;
+use std::time::UNIX_EPOCH;
 use windows::core::*;
 use windows::Storage::Search::*;
 use windows::Storage::*;
 use windows::Win32::Foundation::{HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Storage::FileSystem::{FindCloseChangeNotification, FindFirstChangeNotificationW, FindNextChangeNotification, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE};
 use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForMultipleObjects, INFINITE};
+
+const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
+
+/// Standard Quick Access folders and available drives for the file manager sidebar.
+pub fn places() -> Vec<Place> {
+    let mut out = Vec::new();
+    if let Some(home) = home() {
+        let base = std::path::Path::new(&home);
+        out.push(Place { name: "Home".into(), path: home.clone(), icon: PlaceIcon::Home, free: None });
+        for (name, icon) in [
+            ("Desktop", PlaceIcon::Desktop),
+            ("Downloads", PlaceIcon::Downloads),
+            ("Documents", PlaceIcon::Documents),
+            ("Pictures", PlaceIcon::Pictures),
+            ("Music", PlaceIcon::Music),
+            ("Videos", PlaceIcon::Videos),
+        ] {
+            let p = base.join(name);
+            if p.is_dir() {
+                out.push(Place { name: name.into(), path: p.to_string_lossy().into_owned(), icon, free: None });
+            }
+        }
+    }
+    for (letter, _) in crate::stats::letters() {
+        let free = crate::stats::disk(letter).map(|d| d.free);
+        let label = crate::stats::disk(letter).map_or_else(|| format!("{letter}:"), |d| d.name());
+        out.push(Place { name: label, path: format!("{letter}:\\"), icon: PlaceIcon::Drive, free });
+    }
+    out
+}
+
+/// Read the direct children of `dir` without blocking the UI thread.
+pub fn list_dir(dir: &str) -> std::result::Result<Vec<Entry>, String> {
+    let rd = std::fs::read_dir(dir).map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    for item in rd.flatten() {
+        let name = item.file_name().to_string_lossy().into_owned();
+        let path = item.path().to_string_lossy().into_owned();
+        let meta = match item.metadata() {
+            Ok(m) => m,
+            Err(_) => continue,
+        };
+        let is_dir = meta.is_dir();
+        let is_hidden = (meta.file_attributes() & FILE_ATTRIBUTE_HIDDEN) != 0;
+        let size = if is_dir { 0 } else { meta.len() };
+        let modified = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+        let kind = extension_kind(&name, is_dir);
+        out.push(Entry { name, path, is_dir, is_hidden, size, modified, kind });
+    }
+    Ok(out)
+}
 
 /// Somebody watches a folder for as long as this is kept.
 pub struct Watch(Arc<OwnedHandle>);

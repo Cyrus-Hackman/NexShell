@@ -199,6 +199,18 @@ fn items(st: &State, ctx: Ctx, m: &Menu) -> Vec<Option<Item>> {
             }
             v
         }
+        Menu::FmEntry(path, is_dir) => {
+            let mut v = vec![
+                i(if *is_dir { g::FOLDER } else { g::WINDOW }, tr("Open"), Act::FilesOpenEntry(path.clone(), *is_dir)),
+                i(g::FOLDER, tr("Show in folder"), Act::Reveal(path.clone())),
+                i(g::COPY, tr("Copy the path"), Act::Copy(path.clone())),
+            ];
+            if *is_dir {
+                v.push(None);
+                v.push(i(g::CODE, tr("Open terminal here"), Act::FilesTerminal(path.clone())));
+            }
+            v
+        }
         Menu::Bar => {
             let mut v = vec![];
             if st.update.newer().is_some() {
@@ -209,6 +221,7 @@ fn items(st: &State, ctx: Ctx, m: &Menu) -> Vec<Option<Item>> {
             }
             v.extend([
                 i(g::SETTINGS, tr("Settings"), Act::Open(What::Settings(Page::General))),
+                i(g::FOLDER, tr("NexShell Files"), Act::Open(What::Files)),
                 i(g::ISLANDS, tr("What is on the bar"), Act::Open(What::Settings(Page::Islands))),
                 None,
                 i(g::SPEED, tr("Task Manager"), Act::Url(smooth_platform::util::system("taskmgr.exe"))),
