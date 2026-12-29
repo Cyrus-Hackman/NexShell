@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,18 +39,29 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, arch: x64 }
-          - { os: windows-11-arm, arch: arm64 }
+          - { os: windows-latest, arch: x64, file: smooth.exe }
+          - { os: windows-11-arm, arch: arm64, file: smooth-arm64.exe }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable --no-self-update && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: release-${{ matrix.arch }}-${{ hashFiles('Cargo.lock') }}
       - run: cargo build --release --locked -p smooth-shell
       - run: target\release\smooth.exe --version
       - name: It starts on a fresh Windows, without the Visual C++ runtime
         shell: bash
         run: "! grep -aqi vcruntime140 target/release/smooth.exe"
+      - name: Prepare executable artifact
+        shell: bash
+        run: mkdir -p out && cp target/release/smooth.exe "out/${{ matrix.file }}"
       - uses: actions/upload-artifact@v4
         with:
           name: smooth-${{ matrix.arch }}
-          path: target/release/smooth.exe
+          path: out/${{ matrix.file }}
+          if-no-files-found: error

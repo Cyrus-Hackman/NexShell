@@ -44,6 +44,7 @@ const PAGES: &[(&str, &str, &str, char)] = &[
     ("Night light", "", "ms-settings:nightlight", g::NIGHT),
     ("Taskbar", "", "ms-settings:taskbar", g::APPS),
     ("About this PC", "computer name, Windows version, system information", "ms-settings:about", g::INFO),
+    ("System Information", "msinfo32, system info", "msinfo32.exe", g::INFO),
     ("Device Manager", "drivers", "devmgmt.msc", g::CPU),
     ("Computer Management", "", "compmgmt.msc", g::SCREEN),
     ("Disk Management", "partitions, drive letters", "diskmgmt.msc", g::DISK),

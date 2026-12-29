@@ -87,6 +87,8 @@ pub enum Menu {
     Bar,
     /// The tools of Windows, as under Win+X.
     System,
+    /// The power submenu of Win+X ("Shut down or sign out").
+    SystemPower,
     Power,
     /// The languages to choose from.
     Language,

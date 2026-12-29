@@ -323,6 +323,7 @@ pub struct App {
     pub flipped: Option<(isize, Instant)>,
     pub grab: crate::input::Grab,
     pub focus_tray: bool,
+    pub focus_submenu: bool,
     pub focus: Option<(isize, Slot, Place)>,
     /// What the place with the focus is called.
     pub focus_name: String,
@@ -517,6 +518,7 @@ impl App {
             flipped: None,
             grab: crate::input::Grab::None,
             focus_tray: false,
+            focus_submenu: false,
             focus: None,
             focus_name: String::new(),
             soft: false,
@@ -2918,10 +2920,41 @@ impl App {
         self.st.drafts.remove(&Field::WifiPassword);
     }
     pub fn close_menu(&mut self) {
-        if self.shown.menu.take().is_some() {
+        self.focus_submenu = false;
+        let had = self.shown.menu.take().is_some();
+        let had_sub = self.shown.submenu.take().is_some();
+        if had || had_sub {
             self.show_focus(None);
             self.dirty |= topic::VIEW;
         }
+    }
+    pub fn close_submenu(&mut self) {
+        self.focus_submenu = false;
+        if self.shown.submenu.take().is_some() {
+            // Return focus to the trigger row in the parent menu if it is still open.
+            if let Some(m) = self.shown.menu.clone() {
+                let trigger = self.screen(m.monitor).and_then(|s| {
+                    let f = s.surface(crate::overlay::Slot::Menu)?;
+                    let p = f.page.order().into_iter().find(|p| f.page.spot(*p).is_some_and(|sp| sp.act == Act::Open(What::Menu(Menu::SystemPower))))?;
+                    Some((s.input, p))
+                });
+                if let Some((win, p)) = trigger {
+                    self.show_focus(Some((win, crate::overlay::Slot::Menu, p)));
+                } else {
+                    self.show_focus(None);
+                }
+            } else {
+                self.show_focus(None);
+            }
+            self.dirty |= topic::VIEW;
+        }
+    }
+    pub fn open_submenu(&mut self, what: What, monitor: isize, from: Rect) {
+        if self.shown.submenu.as_ref().is_some_and(|s| s.what == what && s.monitor == monitor) {
+            return;
+        }
+        self.shown.submenu = Some(Panel { what, monitor, from });
+        self.dirty |= topic::VIEW;
     }
     /// Close the menu when nothing comes after it that would have the keyboard.
     pub fn leave_menu(&mut self) {
@@ -2948,6 +2981,7 @@ impl App {
             self.st.fonts = self.gfx.shared.families();
         }
         self.shown.tip = None;
+        self.shown.submenu = None;
         self.cancel(Tick::Tip);
         self.show_focus(None);
         match what {

@@ -226,6 +226,18 @@ pub fn at(st: &State, ctx: Ctx, x: f32, y: f32, s: (f32, f32)) -> Rect {
     }
     within(ctx, rect(if st.rtl { x - s.0 } else { x }, if y + s.1 > ctx.h - MARGIN { y - s.1 } else { y }, s.0, s.1))
 }
+/// A submenu beside a parent menu row, flipping horizontally when space runs out and never leaving the screen.
+pub fn beside(st: &State, ctx: Ctx, from: Rect, s: (f32, f32)) -> Rect {
+    let gap = 4.0;
+    let x = if st.rtl {
+        if from.x - gap - s.0 >= MARGIN { from.x - gap - s.0 } else { from.right() + gap }
+    } else if from.right() + gap + s.0 <= ctx.w - MARGIN {
+        from.right() + gap
+    } else {
+        from.x - gap - s.0
+    };
+    within(ctx, rect(x, from.y - 7.0, s.0, s.1))
+}
 /// The same place on an island that slides back because the panel next to it closes.
 pub fn follow_island(edge: Edge, at: (f32, f32), was: Rect, is: Rect) -> (f32, f32) {
     let ((x, y), (was, is), (len, _)) = (edge.turn(at), (edge.turn((was.x, was.y)).0, edge.turn((is.x, is.y)).0), edge.turn((is.w, is.h)));
@@ -741,5 +753,24 @@ mod tests {
                 assert_eq!(strip(&st) - pill.far(), 4.0, "the windows end just above it");
             }
         }
+    }
+    #[test]
+    fn beside_places_submenu_within_screen_bounds() {
+        let (ctx, mut st) = screen(1280.0, 720.0);
+        // Normal LTR placement opens to the right of the parent row.
+        let r = beside(&st, ctx, rect(100.0, 300.0, 220.0, 34.0), (160.0, 150.0));
+        assert_eq!(r.x, 324.0);
+        assert_eq!(r.y, 293.0);
+        // Near the right edge, flip to the left side of the parent row.
+        let r = beside(&st, ctx, rect(1050.0, 680.0, 220.0, 34.0), (160.0, 150.0));
+        assert_eq!(r.x, 886.0);
+        assert!(r.bottom() <= ctx.h - MARGIN, "submenu must clamp above bottom edge");
+        // RTL opens to the left when room allows.
+        st.rtl = true;
+        let r = beside(&st, ctx, rect(500.0, 200.0, 220.0, 34.0), (160.0, 150.0));
+        assert_eq!(r.x, 336.0);
+        // RTL near left edge flips to the right.
+        let r = beside(&st, ctx, rect(40.0, 200.0, 220.0, 34.0), (160.0, 150.0));
+        assert_eq!(r.x, 264.0);
     }
 }

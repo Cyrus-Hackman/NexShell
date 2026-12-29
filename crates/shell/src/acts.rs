@@ -66,6 +66,24 @@ fn brings_nothing(a: &Act) -> bool {
     )
 }
 
+/// Candidate executables to launch Windows Terminal (with PowerShell fallback), in preference order.
+pub fn terminal_candidates(local_app_data: Option<&str>, path_env: Option<&str>, system_dir: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Some(d) = local_app_data.filter(|d| !d.is_empty()) {
+        out.push(format!("{}\\Microsoft\\WindowsApps\\wt.exe", d.trim_end_matches(['\\', '/'])));
+    }
+    if let Some(path) = path_env {
+        for dir in path.split(';').filter(|d| !d.is_empty()) {
+            let candidate = format!("{}\\wt.exe", dir.trim_end_matches(['\\', '/']));
+            if !out.iter().any(|existing| existing.eq_ignore_ascii_case(&candidate)) {
+                out.push(candidate);
+            }
+        }
+    }
+    out.push(format!("{}\\WindowsPowerShell\\v1.0\\powershell.exe", system_dir.trim_end_matches(['\\', '/'])));
+    out
+}
+
 impl App {
     /// Switch something of the network on or off. Answers from before that do not count.
     fn switch(&mut self, c: net::Cmd) {
@@ -100,8 +118,14 @@ impl App {
         }
     }
     pub fn act(&mut self, a: Act, at: At) {
+        // Opening a submenu from a menu keeps the parent menu open.
+        if at.slot == Slot::Menu && matches!(a, Act::Open(What::Menu(Menu::SystemPower))) {
+            self.open_submenu(What::Menu(Menu::SystemPower), at.monitor, at.from);
+            self.focus_submenu = true;
+            return;
+        }
         // A menu is gone once something was chosen from it.
-        let chosen = at.slot == Slot::Menu;
+        let chosen = matches!(at.slot, Slot::Menu | Slot::Submenu);
         if chosen {
             self.close_menu();
         }
@@ -655,9 +679,18 @@ impl App {
                 self.expect();
                 self.close(false);
                 util::thread("terminal", move || {
-                    // Where Windows has no terminal of its own, there is PowerShell.
-                    let own = std::env::var("LOCALAPPDATA").map(|d| d + r"\Microsoft\WindowsApps\wt.exe").ok().filter(|p| std::fs::symlink_metadata(p).is_ok());
-                    util::run(&own.unwrap_or_else(|| util::system(r"WindowsPowerShell\v1.0\powershell.exe")), "", admin);
+                    let local = std::env::var("LOCALAPPDATA").ok();
+                    let path = std::env::var("PATH").ok();
+                    let sys = util::system("");
+                    let sys = sys.trim_end_matches(['\\', '/']);
+                    let candidates = terminal_candidates(local.as_deref(), path.as_deref(), sys);
+                    let fallback = candidates.last().cloned().unwrap_or_else(|| util::system(r"WindowsPowerShell\v1.0\powershell.exe"));
+                    for candidate in &candidates[..candidates.len().saturating_sub(1)] {
+                        if std::fs::symlink_metadata(candidate).is_ok() && util::run(candidate, "", admin) {
+                            return;
+                        }
+                    }
+                    util::run(&fallback, "", admin);
                 });
             }
             Act::Url(u) => {

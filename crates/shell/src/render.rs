@@ -469,6 +469,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             What::Settings(Page::Search)
         }
         "menu-system" => What::Menu(Menu::System),
+        "menu-system-power" => What::Menu(Menu::SystemPower),
         "menu-letters" => What::Menu(Menu::Letters),
         "menu-start" => What::Menu(Menu::StartApp("Notes".into())),
         "menu-language" => What::Menu(Menu::Language),

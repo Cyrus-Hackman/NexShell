@@ -386,7 +386,7 @@ impl App {
 
     fn modal_allows(&self, slot: Slot) -> bool {
         if self.shown.menu.is_some() {
-            slot == Slot::Menu
+            matches!(slot, Slot::Menu | Slot::Submenu)
         } else {
             self.st.start_folder.is_none() || slot == Slot::Sheet
         }
@@ -438,6 +438,18 @@ impl App {
             }
         }
         let spot = hit.and_then(|(_, s, p)| self.screens[n].spot(s, p?)).map(|(s, _)| s.clone());
+        if let Some((w, slot @ (Slot::Menu | Slot::Submenu), Some(place))) = hit {
+            if let Some((sp, r)) = self.screens[n].spot(slot, place).map(|(sp, r)| (sp.clone(), r)) {
+                if slot == Slot::Menu {
+                    if matches!(sp.act, Act::Open(What::Menu(Menu::SystemPower))) {
+                        self.open_submenu(What::Menu(Menu::SystemPower), self.screens[n].m.id, r);
+                    } else {
+                        self.close_submenu();
+                    }
+                }
+                self.show_focus(Some((w, slot, place)));
+            }
+        }
         win::text_cursor(spot.as_ref().is_some_and(|s| s.role == Role::Field));
         // Pointing chooses in the switcher only after the cursor has moved.
         if self.panel() == Some(&What::Switcher) && self.switch_cursor.is_none() {
@@ -646,7 +658,7 @@ impl App {
         self.end_peek();
         self.show_focus(None);
         let hit = self.screens[n].hit(&self.st, x, y);
-        if let Some(menu) = self.shown.menu.as_ref().filter(|_| !matches!(hit, Some((Slot::Menu, _)))) {
+        if let Some(menu) = self.shown.menu.as_ref().filter(|_| !matches!(hit, Some((Slot::Menu | Slot::Submenu, _)))) {
             let open = match &menu.what {
                 What::Menu(Menu::App(id)) => Some(id.as_str()),
                 _ => None,
@@ -1388,11 +1400,23 @@ impl App {
             return;
         }
         if let Some(m) = &self.shown.menu {
-            let (letters, monitor) = (m.what == What::Menu(Menu::Letters), m.monitor);
+            let (letters, is_system, monitor) = (m.what == What::Menu(Menu::Letters), m.what == What::Menu(Menu::System), m.monitor);
             let l = c.to_uppercase().next().unwrap_or(c);
             if letters && crate::views::start::letters(&self.st).iter().any(|x| x.0 == l) {
                 self.close_menu();
                 self.go_to_letter(monitor, l, true);
+            } else if is_system && self.shown.submenu.is_none() {
+                if let Some(act) = crate::views::menu::system_shortcut(l) {
+                    let from = self
+                        .screen(monitor)
+                        .and_then(|s| {
+                            let f = s.surface(Slot::Menu)?;
+                            let p = f.page.order().into_iter().find(|p| f.page.spot(*p).is_some_and(|sp| sp.act == act))?;
+                            f.page.place(p).map(|r| r.offset(f.rect.x, f.rect.y))
+                        })
+                        .unwrap_or_default();
+                    self.act(act, At { monitor, slot: Slot::Menu, from, x: from.cx(), y: from.cy() });
+                }
             } else if !letters {
                 self.menu_letter(l);
             }
@@ -1447,6 +1471,7 @@ impl App {
         let searching = self.panel() == Some(&What::Start) && !self.st.draft(Field::Search).trim().is_empty();
         match k {
             VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN if ctrl && !menu && self.move_tile(k) => return,
+            VK_ESCAPE if self.shown.submenu.is_some() => return self.close_submenu(),
             VK_ESCAPE if menu => return self.leave_menu(),
             VK_ESCAPE if self.st.start_folder.is_some() => {
                 if self.st.field == Some(Field::FolderName) {
@@ -1475,6 +1500,8 @@ impl App {
             _ if self.clips_key(k, ctrl) => return,
             VK_TAB => return self.step(if shift { -1 } else { 1 }),
             VK_LEFT | VK_RIGHT if searching && !menu && !ctrl && !shift && self.search_side(k) => return,
+            VK_HOME | VK_END if menu && !letters => return self.menu_jump(k == VK_HOME),
+            VK_LEFT | VK_RIGHT if menu && !letters && self.submenu_step(self.ahead(k)) => return,
             // The letters stand in rows, other menus are read down.
             VK_UP | VK_DOWN if menu && !letters => return self.step(if k == VK_UP { -1 } else { 1 }),
             VK_UP | VK_DOWN if searching && self.focus.is_none() => {
@@ -1590,7 +1617,7 @@ impl App {
     pub fn front(&self) -> Option<(usize, Slot)> {
         let p = self.shown.menu.as_ref().or(self.shown.panel.as_ref())?;
         let n = self.screens.iter().position(|s| s.m.id == p.monitor)?;
-        let slot = [Slot::Menu, Slot::Sheet, Slot::Pop].into_iter().find(|s| self.screens[n].surface(*s).is_some());
+        let slot = [Slot::Submenu, Slot::Menu, Slot::Sheet, Slot::Pop].into_iter().find(|s| self.screens[n].surface(*s).is_some());
         Some((n, slot.or_else(|| crate::overlay::grows_from(&self.st, &p.what).map(Slot::Bar))?))
     }
     /// Move the focus along the reading order.
@@ -1640,14 +1667,42 @@ impl App {
     }
     /// To the next entry of the menu that begins with a letter.
     fn menu_letter(&mut self, l: char) {
-        let Some((n, Slot::Menu)) = self.front() else { return };
-        let Some(s) = self.screens[n].surface(Slot::Menu) else { return };
+        let Some((n, slot @ (Slot::Menu | Slot::Submenu))) = self.front() else { return };
+        let Some(s) = self.screens[n].surface(slot) else { return };
         let order = s.page.order();
-        let from = self.focus.filter(|f| f.1 == Slot::Menu).and_then(|f| order.iter().position(|p| *p == f.2)).map_or(0, |i| i + 1);
+        let from = self.focus.filter(|f| f.1 == slot).and_then(|f| order.iter().position(|p| *p == f.2)).map_or(0, |i| i + 1);
         let begins = |p: &&Place| s.page.spot(**p).is_some_and(|s| s.label.chars().next().is_some_and(|c| c.to_uppercase().next() == Some(l)));
         if let Some(p) = order[from..].iter().chain(&order[..from]).find(begins).copied() {
-            self.focus_on(n, Slot::Menu, p);
+            self.focus_on(n, slot, p);
         }
+    }
+    /// Jump to the first or last item in the active menu.
+    fn menu_jump(&mut self, first: bool) {
+        let Some((n, slot @ (Slot::Menu | Slot::Submenu))) = self.front() else { return };
+        let Some(s) = self.screens[n].surface(slot) else { return };
+        let order = s.page.order();
+        let target = if first { order.first() } else { order.last() };
+        if let Some(&p) = target {
+            self.focus_on(n, slot, p);
+        }
+    }
+    /// Move into a submenu with Right, or back to the parent menu with Left.
+    fn submenu_step(&mut self, k: VIRTUAL_KEY) -> bool {
+        if k == VK_LEFT && self.shown.submenu.is_some() {
+            self.close_submenu();
+            return true;
+        }
+        if k == VK_RIGHT && self.shown.submenu.is_none() {
+            let Some((w, Slot::Menu, p)) = self.focus else { return false };
+            let Some(n) = self.index(w) else { return false };
+            let Some((sp, r)) = self.screens[n].spot(Slot::Menu, p).map(|(sp, r)| (sp.clone(), r)) else { return false };
+            if matches!(sp.act, Act::Open(What::Menu(Menu::SystemPower))) {
+                self.open_submenu(What::Menu(Menu::SystemPower), self.screens[n].m.id, r);
+                self.focus_submenu = true;
+                return true;
+            }
+        }
+        false
     }
     fn focus_on(&mut self, n: usize, slot: Slot, p: Place) {
         let act = self.screens[n].spot(slot, p).map(|s| s.0.act.clone());
@@ -1731,7 +1786,13 @@ impl App {
                 self.hover = None;
             }
         }
-        if std::mem::take(&mut self.focus_tray) && matches!(self.panel(), Some(What::Quick(Quick::Main) | What::Widget(Island::Tray))) && self.shown.menu.is_none() {
+        if std::mem::take(&mut self.focus_submenu) && self.shown.submenu.is_some() {
+            if let Some((n, Slot::Submenu)) = self.front() {
+                if let Some(p) = self.screens[n].surface(Slot::Submenu).and_then(|s| s.page.order().into_iter().next()) {
+                    self.focus_on(n, Slot::Submenu, p);
+                }
+            }
+        } else if std::mem::take(&mut self.focus_tray) && matches!(self.panel(), Some(What::Quick(Quick::Main) | What::Widget(Island::Tray))) && self.shown.menu.is_none() {
             if let Some((n, slot)) = self.front() {
                 let p = self.screens[n].surface(slot).and_then(|s| first_tray(s.page.order().into_iter().filter_map(|p| Some((p, &s.page.spot(p)?.act)))));
                 if let Some(p) = p {

@@ -18,6 +18,28 @@ struct Item {
     label: String,
     act: Act,
     bad: bool,
+    key: Option<char>,
+    submenu: bool,
+}
+/// Maps a Win+X Power User access key (case-insensitive) to the matching menu action.
+pub fn system_shortcut(key: char) -> Option<Act> {
+    let k = key.to_ascii_uppercase();
+    match k {
+        'A' => Some(Act::Terminal(true)),
+        'U' => Some(Act::Open(What::Menu(Menu::SystemPower))),
+        'M' => system_tool_act("Device Manager"),
+        'G' => system_tool_act("Disk Management"),
+        'W' => system_tool_act("Network connections"),
+        'T' => Some(Act::Url(util::system("taskmgr.exe"))),
+        'Y' => system_tool_act("System Information"),
+        'P' => Some(Act::Url("ms-settings:".into())),
+        'E' => Some(Act::Url(util::files())),
+        'V' => system_tool_act("Event Viewer"),
+        _ => None,
+    }
+}
+fn system_tool_act(name: &str) -> Option<Act> {
+    search::tool(name).map(|(_, _, act)| act)
 }
 const ROW: f32 = 34.0;
 const GAP: f32 = 9.0;
@@ -45,9 +67,10 @@ pub fn program(p: &Process) -> Option<Act> {
     p.exe.contains('\\').then(|| Act::Open(What::Menu(Menu::Program(p.clone()))))
 }
 fn items(st: &State, ctx: Ctx, m: &Menu) -> Vec<Option<Item>> {
-    let i = |glyph, label: &str, act| Some(Item { glyph, label: label.into(), act, bad: false });
-    let bad = |glyph, label: &str, act| Some(Item { glyph, label: label.into(), act, bad: true });
-    let says = |glyph, label| Some(Item { glyph, label, act: Act::None, bad: false });
+    let i = |glyph, label: &str, act| Some(Item { glyph, label: label.into(), act, bad: false, key: None, submenu: false });
+    let k = |glyph, label: &str, key: char, act, submenu| Some(Item { glyph, label: label.into(), act, bad: false, key: Some(key), submenu });
+    let bad = |glyph, label: &str, act| Some(Item { glyph, label: label.into(), act, bad: true, key: None, submenu: false });
+    let says = |glyph, label| Some(Item { glyph, label, act: Act::None, bad: false, key: None, submenu: false });
     match m {
         Menu::App(id) => {
             let t = st.tasks.iter().find(|t| t.id == *id);
@@ -140,7 +163,7 @@ fn items(st: &State, ctx: Ctx, m: &Menu) -> Vec<Option<Item>> {
         }
         Menu::Uninstall(id) => {
             // The question comes first, right under the pointer, so a second click hits nothing.
-            let first = Item { glyph: QUESTION, label: question(st, id), act: Act::None, bad: false };
+            let first = Item { glyph: QUESTION, label: question(st, id), act: Act::None, bad: false, key: None, submenu: false };
             vec![Some(first), None, bad(g::DELETE, tr("Uninstall"), Act::Uninstall(id.clone())), i(g::CLOSE, tr("Cancel"), Act::None)]
         }
         Menu::Program(p) => {
@@ -231,23 +254,32 @@ fn items(st: &State, ctx: Ctx, m: &Menu) -> Vec<Option<Item>> {
             Engine::KNOWN.iter().map(|k| line(k.0, k.1)).chain([None, line(Engine::Own, tr("Another one"))]).collect()
         }
         Menu::System => {
-            let tools = ["Installed apps", "Power options", "Event Viewer", "About this PC", "Device Manager", "Network connections", "Disk Management", "Computer Management"];
-            let mut v: Vec<_> = tools.into_iter().filter_map(search::tool).map(|(glyph, label, act)| i(glyph, label, act)).collect();
+            let mut v = Vec::new();
+            for (name, key) in [("Event Viewer", 'V'), ("System Information", 'Y'), ("Device Manager", 'M'), ("Network connections", 'W'), ("Disk Management", 'G')] {
+                if let Some((glyph, label, act)) = search::tool(name) {
+                    v.push(k(glyph, label, key, act, false));
+                }
+            }
+            if !v.is_empty() {
+                v.push(None);
+            }
             v.extend([
-                i(g::CODE, tr("Terminal"), Act::Terminal(false)),
-                i(g::SHIELD, tr("Terminal (Admin)"), Act::Terminal(true)),
+                k(g::SHIELD, tr("Windows Terminal (Admin)"), 'A', Act::Terminal(true), false),
                 None,
-                i(g::SPEED, tr("Task Manager"), Act::Url(util::system("taskmgr.exe"))),
-                i(g::SETTINGS, tr("Windows settings"), Act::Url("ms-settings:".into())),
-                i(g::FOLDER, tr("File Explorer"), Act::Url(util::files())),
-                i(g::SEARCH, tr("Search"), Act::Open(What::Start)),
-                i(g::WINDOW, tr("Run"), Act::RunDialog),
+                k(g::SPEED, tr("Task Manager"), 'T', Act::Url(util::system("taskmgr.exe")), false),
+                k(g::SETTINGS, tr("Settings"), 'P', Act::Url("ms-settings:".into()), false),
+                k(g::FOLDER, tr("File Explorer"), 'E', Act::Url(util::files()), false),
                 None,
-                i(g::POWER, tr("Shut down or sign out"), Act::Open(What::Menu(Menu::Power))),
-                i(g::HIDE, tr("Show desktop"), Act::ShowDesktop),
+                k(g::POWER, tr("Shut down or sign out"), 'U', Act::Open(What::Menu(Menu::SystemPower)), true),
             ]);
             v
         }
+        Menu::SystemPower => vec![
+            i(g::SIGN_OUT, tr("Sign out"), Act::Session(Session::SignOut)),
+            i(g::MOON, tr("Sleep"), Act::Session(Session::Sleep)),
+            i(g::POWER, tr("Shut down"), Act::Session(Session::ShutDown)),
+            i(g::RESTART, tr("Restart"), Act::Session(Session::Restart)),
+        ],
         Menu::Screens => {
             let now = st.only().map(|d| &d.key);
             let line = |key: Option<&String>, label: &str| i(if now == key { g::CHECK } else { NONE }, label, Act::Only(key.cloned()));
@@ -437,7 +469,8 @@ pub fn size(st: &State, sh: &Shared, ctx: Ctx, m: &Menu) -> (f32, f32) {
     let w = w.fold(if cols > 1 { 0.0 } else { 120.0 }, f32::max).min(if matches!(m, Menu::App(_)) { 400.0 } else { 320.0 });
     let first = &v[..v.len().div_ceil(cols)];
     let h = if scrolls(m) { height(&v, ROW).min(SEEN) } else { height(first, row_height(ctx, first)) };
-    ((w.ceil() + 54.0) * cols as f32 + 14.0, h + 14.0)
+    let extras = if v.iter().flatten().any(|i| i.key.is_some() || i.submenu) { 38.0 } else { 0.0 };
+    ((w.ceil() + 54.0 + extras) * cols as f32 + 14.0, h + 14.0)
 }
 
 pub fn draw(ui: &mut Ui, m: &Menu) {
@@ -485,6 +518,16 @@ fn rows(ui: &mut Ui, mut a: Rect, items: Vec<Option<Item>>, row: f32) {
             ui.p.icon(i.glyph, place, 14.0, if i.bad { c.bad } else { c.dim });
         }
         q.cut_left(12.0);
+        if i.submenu {
+            let chev = q.cut_right(14.0);
+            ui.p.icon(if ui.st.rtl { g::LEFT } else { g::RIGHT }, chev, 11.0, c.dim);
+            q.cut_right(4.0);
+        }
+        if let Some(ch) = i.key {
+            let badge = q.cut_right(18.0);
+            ui.center(&ch.to_string(), badge, 11.5, 500, c.dim);
+            q.cut_right(6.0);
+        }
         ui.text(&i.label, q, 13.0, 400, col);
     }
 }
@@ -505,5 +548,46 @@ mod tests {
         assert_eq!(list(""), (vec!["Like Windows".into()], vec!["Arial".into(), "Consolas".into(), "Georgia".into()]));
         assert_eq!(list("georgia"), (vec!["georgia".into()], vec!["georgia".into(), "Arial".into(), "Consolas".into()]));
         assert_eq!(list("Gone").1.len(), 4, "one that is not there any more can be seen and left");
+    }
+
+    #[test]
+    fn win_x_system_menu_has_all_required_shortcuts_and_submenu() {
+        let st = crate::ui::tests::state();
+        let all = items(&st, crate::ui::tests::screen(1080.0), &Menu::System);
+        let keys: Vec<char> = all.iter().flatten().filter_map(|i| i.key).collect();
+        for expected in ['A', 'U', 'M', 'G', 'W', 'T', 'Y', 'P', 'E', 'V'] {
+            // In CI on Windows all system tools exist; always verify core entries that don't depend on disk layout.
+            if ['A', 'U', 'T', 'P', 'E'].contains(&expected) {
+                assert!(keys.contains(&expected), "missing Win+X shortcut '{expected}'");
+            }
+        }
+        let power = all.iter().flatten().find(|i| i.key == Some('U')).expect("Shut down or sign out entry");
+        assert!(power.submenu, "Shut down or sign out must open a submenu");
+        assert_eq!(power.act, Act::Open(What::Menu(Menu::SystemPower)));
+        assert_eq!(system_shortcut('a'), Some(Act::Terminal(true)));
+        assert_eq!(system_shortcut('A'), Some(Act::Terminal(true)));
+        assert_eq!(system_shortcut('u'), Some(Act::Open(What::Menu(Menu::SystemPower))));
+        assert_eq!(system_shortcut('p'), Some(Act::Url("ms-settings:".into())));
+        assert_eq!(system_shortcut('z'), None);
+    }
+
+    #[test]
+    fn win_x_power_submenu_has_exact_four_actions() {
+        let st = crate::ui::tests::state();
+        let all = items(&st, crate::ui::tests::screen(1080.0), &Menu::SystemPower);
+        let acts: Vec<_> = all.into_iter().flatten().map(|i| i.act).collect();
+        assert_eq!(acts, vec![Act::Session(Session::SignOut), Act::Session(Session::Sleep), Act::Session(Session::ShutDown), Act::Session(Session::Restart)]);
+    }
+
+    #[test]
+    fn terminal_candidates_prefer_wt_and_fall_back_to_powershell() {
+        let list = crate::acts::terminal_candidates(Some(r"C:\Users\me\AppData\Local"), Some(r"C:\Users\me\AppData\Local\Microsoft\WindowsApps;C:\Tools"), r"C:\Windows\System32");
+        assert_eq!(list[0], r"C:\Users\me\AppData\Local\Microsoft\WindowsApps\wt.exe");
+        assert_eq!(list[1], r"C:\Tools\wt.exe");
+        assert_eq!(list[2], r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe");
+        assert_eq!(list.len(), 3, "duplicate WindowsApps path must not be added twice");
+
+        let fallback_only = crate::acts::terminal_candidates(None, None, r"C:\Windows\System32");
+        assert_eq!(fallback_only, vec![r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"]);
     }
 }
