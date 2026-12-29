@@ -77,7 +77,7 @@ fn name(exe: &str) -> &str {
 }
 /// What starts programs that have nothing to do with it. Our own bar does, too.
 fn launcher(exe: &str) -> bool {
-    const ALL: [&str; 14] = [
+    const ALL: [&str; 15] = [
         "explorer.exe",
         "services.exe",
         "svchost.exe",
