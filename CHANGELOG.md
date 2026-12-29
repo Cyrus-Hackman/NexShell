@@ -3,6 +3,12 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.4
+
+### Fixed
+
+- Added **Hibernate** to the `Win + X` → `U` (**Shut down or sign out**) submenu when available on the system.
+
 ## 0.7.3
 
 ### Changed
