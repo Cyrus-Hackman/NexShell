@@ -949,3 +949,5 @@ km/h = km/h
 10 s = 10초
 20 s = 20초
 Auto = 자동
+System Information = System Information
+Windows Terminal (Admin) = Windows Terminal (Admin)

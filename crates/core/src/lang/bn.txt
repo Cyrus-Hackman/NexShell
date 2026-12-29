@@ -950,3 +950,5 @@ km/h = কিমি/ঘ
 20 s = 20 সে
 Auto = অটো
 Every app = প্রতিটি অ্যাপ
+System Information = System Information
+Windows Terminal (Admin) = Windows Terminal (Admin)

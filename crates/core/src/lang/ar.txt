@@ -956,3 +956,5 @@ km/h = كم/س
 10 s = 10 ث
 20 s = 20 ث
 Auto = تلقائي
+System Information = System Information
+Windows Terminal (Admin) = Windows Terminal (Admin)

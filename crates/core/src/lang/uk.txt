@@ -952,3 +952,5 @@ km/h = км/год
 20 s = 20 с
 Auto = Авто
 Every app = Усі
+System Information = System Information
+Windows Terminal (Admin) = Windows Terminal (Admin)
