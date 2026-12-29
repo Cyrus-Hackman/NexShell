@@ -5,7 +5,7 @@
 
 ![Dark theme: quick settings, home panel and Start above the bar](docs/images/dark.jpg)
 
-Smooth takes the place of the taskbar, the Start menu, Alt+Tab and the quick settings. It is one native program
+NexShell takes the place of the taskbar, the Start menu, Alt+Tab and the quick settings. It is one native program
 written in Rust, drawn by the compositor that Windows itself uses. No browser engine, no background service, no account.
 
 > **State: 0.7, early.** It runs, and it is careful with your taskbar, but it is young, so expect
@@ -23,7 +23,7 @@ the bottom, at the top or upright at one of the sides. It can hide by itself, al
 touch the edge of the screen and it comes out from under the pointer, spreading to both sides. If you like, it also comes out
 when a program wants you.
 
-Hover over a player on the bar to play, pause or skip tracks from its window preview. Smooth shows the controls the
+Hover over a player on the bar to play, pause or skip tracks from its window preview. NexShell shows the controls the
 player offers to Windows when it can match the app to a single media session. Turn off *Settings → Home panel → Music*
 to hide these controls.
 
@@ -85,15 +85,15 @@ you do not need can be hidden, all under *Settings → Islands*.
 ![Light theme: weather, home panel and Start](docs/images/light.jpg)
 
 Colours follow the wallpaper. There is a dark and a light theme, keyboard control everywhere, names and values for screen readers,
-and no movement when Windows is told to show no animations, or when you switch them off in Smooth alone.
-While Windows saves energy, Smooth does too: calmer, with glass made from the wallpaper and nothing that keeps moving.
-If you use a contrast theme in Windows, Smooth takes on its colours, with plain backgrounds instead of glass and outlines around cards,
+and no movement when Windows is told to show no animations, or when you switch them off in NexShell alone.
+While Windows saves energy, NexShell does too: calmer, with glass made from the wallpaper and nothing that keeps moving.
+If you use a contrast theme in Windows, NexShell takes on its colours, with plain backgrounds instead of glass and outlines around cards,
 buttons and fields.
 
 **Languages:** English, Bahasa Indonesia, Català, Čeština, Dansk, Deutsch, Eesti, Español, Français, Hrvatski, Italiano, Latviešu, Lietuvių,
 Magyar, Nederlands, Norsk bokmål, Polski, Português, Română, Slovenčina, Slovenščina, Srpski, Suomi, Svenska, Tiếng Việt, Türkçe, Ελληνικά,
 Български, Қазақша, Русский, Українська, العربية, فارسی, हिन्दी, বাংলা, ไทย, 日本語, 简体中文, 繁體中文 and 한국어. Arabic and Persian turn the layout around,
-from right to left. Smooth follows the display language of Windows, or the one you choose under *Settings → General*. A better word or another
+from right to left. NexShell follows the display language of Windows, or the one you choose under *Settings → General*. A better word or another
 language is [a small change](CONTRIBUTING.md#languages).
 
 | Keys | |
@@ -118,6 +118,23 @@ language is [a small change](CONTRIBUTING.md#languages).
 | drop a program or a shortcut between the apps | it is pinned there |
 | right click | menu; <kbd>Shift</kbd>+right click on a notification-area icon to pin it, unpin it or end its program |
 | <kbd>Shift</kbd>+*Restart* | restart into the recovery options of Windows |
+
+### Win + X Power User menu
+
+Press <kbd>Win</kbd>+<kbd>X</kbd> or right-click Start to open the Power User menu. Use the arrow keys, <kbd>Home</kbd>/<kbd>End</kbd>, <kbd>Tab</kbd>/<kbd>Shift</kbd>+<kbd>Tab</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd>, the mouse, or these access keys while the menu is open:
+
+| Key | Entry | Action |
+|---|---|---|
+| <kbd>V</kbd> | Event Viewer | Opens Event Viewer |
+| <kbd>Y</kbd> | System Information | Opens System Information |
+| <kbd>M</kbd> | Device Manager | Opens Device Manager |
+| <kbd>W</kbd> | Network Connections | Opens Network Connections |
+| <kbd>G</kbd> | Disk Management | Opens Disk Management |
+| <kbd>A</kbd> | Windows Terminal (Admin) | Opens Windows Terminal elevated (falls back to PowerShell) |
+| <kbd>T</kbd> | Task Manager | Opens Task Manager |
+| <kbd>P</kbd> | Settings | Opens Windows Settings |
+| <kbd>E</kbd> | File Explorer | Opens File Explorer |
+| <kbd>U</kbd> | Shut down or sign out | Opens submenu: Sign out, Sleep, Shut down, Restart |
 
 Each of these can be handed back to Windows in the settings.
 
@@ -146,7 +163,7 @@ in a small panel at the bar instead.
 
 If a message shows twice, as a banner of Windows and in the pill, choose one of them under *Settings → Notifications*. To keep the pill,
 switch on *Hide the banners of Windows*. To keep the banners, set *Show new ones* to *Off*. If you turn off the banners of an app in Windows itself,
-leave its notifications in the notification center on: Smooth reads them there.
+leave its notifications in the notification center on: NexShell reads them there.
 
 A right click on a message, in the pill or in the home panel, keeps its app quiet from then on. If it only said that a window or an icon flashes, that
 alone can be ignored. *Settings → Notifications* lists both.
@@ -156,14 +173,14 @@ alone can be ignored. *Settings → Notifications* lists both.
 Replacing a part of the system is only acceptable if it can never leave you without one.
 
 - What the taskbar was like is written down **before** it is hidden.
-- A second, tiny process waits for the first. When Smooth quits, crashes or is killed, even together with its process tree, that one
-  puts the taskbar back. After a crash it also starts Smooth again, unless it had been running for less than a minute.
+- A second, tiny process waits for the first. When NexShell quits, crashes or is killed, even together with its process tree, that one
+  puts the taskbar back. After a crash it also starts NexShell again, unless it had been running for less than a minute.
 - No system file is touched, nothing is injected into other programs, no administrator rights are needed.
 - If all else fails: `smooth --restore`.
 
 ## Getting it
 
-Download `smooth.exe` from the [latest release](https://github.com/fursonek/smooth/releases/latest), or `smooth-arm64.exe` for a PC with
+Download `smooth.exe` from the [latest release](https://github.com/Cyrus-Hackman/NexShell/releases/latest), or `smooth-arm64.exe` for a PC with
 an ARM processor. It is one file:
 
 ```
@@ -172,12 +189,12 @@ smooth.exe              the real thing
 smooth.exe --install    copies it to your programs, with a shortcut
 ```
 
-The last one is also a button under *Settings → General* while Smooth is not installed.
+The last one is also a button under *Settings → General* while NexShell is not installed.
 
 The file is not signed, so Windows may warn about it the first time. Every push to `main`, pull request targeting `main`, and manual run of the **ci** workflow in GitHub Actions builds both `smooth.exe` (x64) and `smooth-arm64.exe` (ARM64) on hosted Windows runners—download them from the run's **Artifacts** section (`smooth-x64` / `smooth-arm64`), or from a tagged [GitHub Release](https://github.com/Cyrus-Hackman/NexShell/releases). No local Rust or SDK installation is required. To build it yourself, get [Rust](https://rustup.rs) and the Visual Studio C++ build tools, and run `cargo build --release`; the program is then in `target\release`.
 
 **If Microsoft Defender calls it a trojan**, first check that your file is the published one. In PowerShell, this should print the sum
-that the [release page](https://github.com/fursonek/smooth/releases) shows next to the file:
+that the [release page](https://github.com/Cyrus-Hackman/NexShell/releases) shows next to the file:
 
 ```
 (Get-FileHash .\smooth.exe -Algorithm SHA256).Hash
@@ -188,7 +205,7 @@ a [suspected false alarm](https://www.microsoft.com/wdsi/filesubmission), with t
 machine learning and not from a known virus, but only Microsoft can take the detection back. Please leave Defender switched on.
 
 From 0.6.0 on, each release also carries a proof that GitHub built it from this source:
-`gh attestation verify smooth.exe -R fursonek/smooth`.
+`gh attestation verify smooth.exe -R Cyrus-Hackman/NexShell`.
 
 `--quit` ends it, and `--uninstall` (or *Installed apps* in Windows) removes it, with everything it added elsewhere. Settings, to-dos and the rest live in
 `%LOCALAPPDATA%\Smooth`; `config.toml` can be edited by hand, and a change counts as soon as the file is saved. They are only deleted if you say so.
@@ -197,7 +214,7 @@ From 0.6.0 on, each release also carries a proof that GitHub built it from this 
 Needs Windows 11, on x64 or ARM64. It is made on build 26300 and used on others.
 
 **Updates** come from inside. When there is a new version, the pill says so; a click shows what is new, and *Update now* brings
-it. Smooth is back within a second or two, with the timer still running. If the new version does not start, the old one takes its place
+it. NexShell is back within a second or two, with the timer still running. If the new version does not start, the old one takes its place
 again. Nothing is installed without that click, and *Settings → About* has a switch to stop looking.
 
 ## What it costs
@@ -219,24 +236,24 @@ time at rest comes from reading the load for the islands every two seconds, and 
 ## Privacy
 
 There is no telemetry and no account. One thing is on from the start, and can be switched off under *Settings → About*: a few times a
-day Smooth asks GitHub whether there is a new version. GitHub sees what it sees of every visitor, an address and the name of the program. Everything
+day NexShell asks GitHub whether there is a new version. GitHub sees what it sees of every visitor, an address and the name of the program. Everything
 else talks to the network only once you switch it on:
 
 | | |
 |---|---|
-| New versions | nothing about you or your computer, to [GitHub](https://github.com/fursonek/smooth/releases) |
+| New versions | nothing about you or your computer, to [GitHub](https://github.com/Cyrus-Hackman/NexShell/releases) |
 | Weather, and the air if you ask for it | what you type to find your town, then its coordinates (or those of where you are, to about a kilometre, if you choose that), to [Open-Meteo](https://open-meteo.com) |
 | GitHub activity | your public contributions page, once you enter a user name |
 | Calendars | the `.ics` addresses you add |
 | Lyrics | title and artist of each song you play, once, to [LRCLIB](https://lrclib.net) |
-| AI plan limits | the `https://` addresses you add, if any; Claude Code and Codex ask their own makers when you let Smooth start them |
+| AI plan limits | the `https://` addresses you add, if any; Claude Code and Codex ask their own makers when you let NexShell start them |
 
 Login codes are found by looking at notifications on your computer, stay there, and are never written to the disk unless you
 pin one. The clipboard list, pictures included, is a folder on your computer and nothing else, encrypted for your Windows account; a picture
 you drag out or open is an ordinary file from then on. The list can be switched off, and
 leaves out what password managers mark as private, and text that looks like an access key. AI plan limits come from files T3 Code, the Claude app, Codex and, if you
-switch it on, Orca keep on your computer and from the status line of Claude Code, which you can connect and disconnect in the settings. If you allow it there, Smooth
-also starts Claude Code and Codex now and then, hidden, to ask them how much is left. They use their own sign-in; Smooth never signs in anywhere,
+switch it on, Orca keep on your computer and from the status line of Claude Code, which you can connect and disconnect in the settings. If you allow it there, NexShell
+also starts Claude Code and Codex now and then, hidden, to ask them how much is left. They use their own sign-in; NexShell never signs in anywhere,
 and never reads the keys of another program. The pictures of people in notifications come from the list of notifications Windows keeps, which
 is only read while the home panel, the pill or login codes need it.
 
@@ -246,9 +263,9 @@ A program in the place of the taskbar sees more than most. None of this leaves y
   [a hook](crates/platform/src/keys.rs), which some virus scanners warn about. It knows which keys are down, picks out its shortcuts and lets the rest through;
   only while the window switcher is open it takes what you type there. It is gone once the Windows key, Alt+Tab, the volume keys, Win+V and *Small changes*
   are switched off. The colour picker has one of its own while you choose.
-- **Sound.** While the wave of the music is on the screen, Smooth measures what the speakers play. Nothing is kept but the height of five bars. It never
+- **Sound.** While the wave of the music is on the screen, NexShell measures what the speakers play. Nothing is kept but the height of five bars. It never
   records a microphone or a camera, and only asks Windows which programs do.
-- **Screen.** Windows draws the previews of windows itself, without giving Smooth the pictures. Only the colour picker looks at the screen, at the one point
+- **Screen.** Windows draws the previews of windows itself, without giving NexShell the pictures. Only the colour picker looks at the screen, at the one point
   under the pointer.
 - **Files of others.** The list of notifications of Windows, the recent files, the names of new downloads if you want to be told, the lists of games of Steam, and
   what T3 Code, the Claude app, Codex, Copilot, OpenCode and Orca keep about limits and sessions. Changed are only the status line of Claude Code when you connect it, with a copy of the old
@@ -257,7 +274,7 @@ A program in the place of the taskbar sees more than most. None of this leaves y
 ## Several accounts of Claude Code
 
 If you keep them apart with `CLAUDE_CONFIG_DIR`, each account shows up on its own, named after its folder: `.claude-work` is *Claude work*.
-Smooth connects one folder by itself. For the others, copy the `statusLine` part of that `settings.json` into theirs. Claude Code inside
+NexShell connects one folder by itself. For the others, copy the `statusLine` part of that `settings.json` into theirs. Claude Code inside
 WSL can use the same command, with the path of Linux and `WSLENV=CLAUDE_CONFIG_DIR` in front of it.
 
 ## Limits from anywhere
@@ -287,8 +304,8 @@ Where you pay by use there is no share, only what is left. Give that instead, or
 `currency` is a code of three letters, or a word such as `credits`. `maker` names the service an account belongs to, so that accounts of one
 service stand together. What [DeepSeek](https://api-docs.deepseek.com/api/get-user-balance/) and
 [OpenRouter](https://openrouter.ai/docs/api/api-reference/credits/get-remaining-credits) answer to a question for the balance is understood as
-it is: a script that asks them every now and then and saves the answer is enough. The key stays with that script; Smooth has no place for one,
-and it does not belong into an address either. What `agy usage --json` of Antigravity prints is understood in the same way. Smooth does not start
+it is: a script that asks them every now and then and saves the answer is enough. The key stays with that script; NexShell has no place for one,
+and it does not belong into an address either. What `agy usage --json` of Antigravity prints is understood in the same way. NexShell does not start
 that one, because Google does not want other programs to.
 
 ## Known limits
@@ -298,7 +315,7 @@ that one, because Google does not want other programs to.
 - Night light has no public interface. Its tile switches it as long as Windows writes it down the way it does today, and
   otherwise opens the page Windows has for it. Casting has none either, so that tile always opens the page.
 - While a program that runs as administrator is in front, Windows keeps its keys from normal programs, and some games do the same. The Start
-  menu of Windows may be seen there for a moment before the one of Smooth takes its place, and Alt+Tab is the one of Windows.
+  menu of Windows may be seen there for a moment before the one of NexShell takes its place, and Alt+Tab is the one of Windows.
 - Some parts have only been tested with made-up data, because the computer they were written on does not have the hardware:
   battery, laptop brightness, joining a Wi-Fi network.
 - Touch screens have been tried on one computer only. Not tried at all: input method editors, games in exclusive full screen.
@@ -322,4 +339,4 @@ The film and the banner above are code too: see [`film`](film).
 The program is free software under the [GNU GPL, version 3](LICENSE). `motion`, `shapes` and `compose` can be used in anything, under
 MIT or Apache 2.0. Weather data by [Open-Meteo](https://open-meteo.com), CC BY 4.0.
 
-Smooth is an independent project, not affiliated with or endorsed by Microsoft. Windows is a trademark of Microsoft.
+NexShell is an independent project, not affiliated with or endorsed by Microsoft. Windows is a trademark of Microsoft.
