@@ -167,7 +167,15 @@ pub fn draw(ui: &mut Ui) {
     let (name_w, mod_w, kind_w, size_w) = col_widths(head.w);
     let mut header_cell = |r: Rect, label: &str, by: SortBy, right: bool| {
         let active = st.fm.sort == by;
-        let arrow = if active { if st.fm.ascending { " ↑" } else { " ↓" } } else { "" };
+        let arrow = if active {
+            if st.fm.ascending {
+                " ↑"
+            } else {
+                " ↓"
+            }
+        } else {
+            ""
+        };
         let text = format!("{label}{arrow}");
         if right {
             ui.right(&text, r.inset(8.0, 0.0), 11.5, 600, if active { c.text } else { c.faint });

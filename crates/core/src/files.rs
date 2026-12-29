@@ -137,11 +137,7 @@ impl Browser {
 
     pub fn visible(&self, filter: &str) -> Vec<&Entry> {
         let q = filter.trim().to_ascii_lowercase();
-        let mut out: Vec<&Entry> = self
-            .entries
-            .iter()
-            .filter(|e| (self.show_hidden || !e.is_hidden) && (q.is_empty() || e.name.to_ascii_lowercase().contains(&q)))
-            .collect();
+        let mut out: Vec<&Entry> = self.entries.iter().filter(|e| (self.show_hidden || !e.is_hidden) && (q.is_empty() || e.name.to_ascii_lowercase().contains(&q))).collect();
         let asc = self.ascending;
         let by = self.sort;
         out.sort_by(|a, b| {
@@ -259,15 +255,7 @@ mod tests {
     use super::*;
 
     fn entry(name: &str, is_dir: bool, is_hidden: bool, size: u64, modified: u64) -> Entry {
-        Entry {
-            name: name.into(),
-            path: format!(r"C:\test\{name}"),
-            is_dir,
-            is_hidden,
-            size,
-            modified,
-            kind: extension_kind(name, is_dir),
-        }
+        Entry { name: name.into(), path: format!(r"C:\test\{name}"), is_dir, is_hidden, size, modified, kind: extension_kind(name, is_dir) }
     }
 
     #[test]
@@ -286,12 +274,7 @@ mod tests {
     fn breadcrumbs_split_windows_paths() {
         assert_eq!(
             breadcrumbs(r"C:\Users\me\Downloads\"),
-            vec![
-                ("C:".into(), r"C:\".into()),
-                ("Users".into(), r"C:\Users".into()),
-                ("me".into(), r"C:\Users\me".into()),
-                ("Downloads".into(), r"C:\Users\me\Downloads".into()),
-            ]
+            vec![("C:".into(), r"C:\".into()), ("Users".into(), r"C:\Users".into()), ("me".into(), r"C:\Users\me".into()), ("Downloads".into(), r"C:\Users\me\Downloads".into()),]
         );
         assert_eq!(breadcrumbs(r"d:"), vec![("D:".into(), r"D:\".into())]);
     }
@@ -300,12 +283,7 @@ mod tests {
     fn sorting_and_filtering_keep_folders_first() {
         let mut b = Browser::new();
         b.path = r"C:\test".into();
-        b.entries = vec![
-            entry("b.txt", false, false, 200, 2),
-            entry("a.pdf", false, false, 500, 1),
-            entry(".hidden", false, true, 10, 5),
-            entry("Docs", true, false, 0, 3),
-        ];
+        b.entries = vec![entry("b.txt", false, false, 200, 2), entry("a.pdf", false, false, 500, 1), entry(".hidden", false, true, 10, 5), entry("Docs", true, false, 0, 3)];
         let names: Vec<_> = b.visible("").into_iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, vec!["Docs", "a.pdf", "b.txt"]);
 
