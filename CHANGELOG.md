@@ -3,6 +3,12 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.5
+
+### Fixed
+
+- Windows install folder, Start Menu shortcut, uninstall registry key, and Installed apps publisher now all use **NexShell** instead of **Smooth**.
+
 ## 0.7.4
 
 ### Fixed
