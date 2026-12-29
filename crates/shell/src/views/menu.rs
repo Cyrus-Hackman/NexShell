@@ -283,12 +283,14 @@ fn items(st: &State, ctx: Ctx, m: &Menu) -> Vec<Option<Item>> {
             ]);
             v
         }
-        Menu::SystemPower => vec![
-            i(g::SIGN_OUT, tr("Sign out"), Act::Session(Session::SignOut)),
-            i(g::MOON, tr("Sleep"), Act::Session(Session::Sleep)),
-            i(g::POWER, tr("Shut down"), Act::Session(Session::ShutDown)),
-            i(g::RESTART, tr("Restart"), Act::Session(Session::Restart)),
-        ],
+        Menu::SystemPower => {
+            let mut v = vec![i(g::SIGN_OUT, tr("Sign out"), Act::Session(Session::SignOut)), i(g::MOON, tr("Sleep"), Act::Session(Session::Sleep))];
+            if st.can_hibernate {
+                v.push(i(g::HIBERNATE, tr("Hibernate"), Act::Session(Session::Hibernate)));
+            }
+            v.extend([i(g::POWER, tr("Shut down"), Act::Session(Session::ShutDown)), i(g::RESTART, tr("Restart"), Act::Session(Session::Restart))]);
+            v
+        }
         Menu::Screens => {
             let now = st.only().map(|d| &d.key);
             let line = |key: Option<&String>, label: &str| i(if now == key { g::CHECK } else { NONE }, label, Act::Only(key.cloned()));
@@ -581,11 +583,18 @@ mod tests {
     }
 
     #[test]
-    fn win_x_power_submenu_has_exact_four_actions() {
-        let st = crate::ui::tests::state();
-        let all = items(&st, crate::ui::tests::screen(1080.0), &Menu::SystemPower);
-        let acts: Vec<_> = all.into_iter().flatten().map(|i| i.act).collect();
+    fn win_x_power_submenu_has_power_actions_and_optional_hibernate() {
+        let mut st = crate::ui::tests::state();
+        st.can_hibernate = false;
+        let acts: Vec<_> = items(&st, crate::ui::tests::screen(1080.0), &Menu::SystemPower).into_iter().flatten().map(|i| i.act).collect();
         assert!(matches!(acts.as_slice(), [Act::Session(Session::SignOut), Act::Session(Session::Sleep), Act::Session(Session::ShutDown), Act::Session(Session::Restart)]));
+
+        st.can_hibernate = true;
+        let acts: Vec<_> = items(&st, crate::ui::tests::screen(1080.0), &Menu::SystemPower).into_iter().flatten().map(|i| i.act).collect();
+        assert!(matches!(
+            acts.as_slice(),
+            [Act::Session(Session::SignOut), Act::Session(Session::Sleep), Act::Session(Session::Hibernate), Act::Session(Session::ShutDown), Act::Session(Session::Restart)]
+        ));
     }
 
     #[test]

@@ -2953,6 +2953,9 @@ impl App {
         if self.shown.submenu.as_ref().is_some_and(|s| s.what == what && s.monitor == monitor) {
             return;
         }
+        if what == What::Menu(Menu::SystemPower) {
+            self.st.can_hibernate = util::session::can_hibernate();
+        }
         self.shown.submenu = Some(Panel { what, monitor, from });
         self.dirty |= topic::VIEW;
     }
@@ -2985,7 +2988,7 @@ impl App {
         self.cancel(Tick::Tip);
         self.show_focus(None);
         match what {
-            What::Menu(Menu::Power) => self.st.can_hibernate = util::session::can_hibernate(),
+            What::Menu(Menu::Power | Menu::System | Menu::SystemPower) => self.st.can_hibernate = util::session::can_hibernate(),
             What::Menu(Menu::Adapter) => self.st.adapters = stats::adapters(),
             _ => {}
         }

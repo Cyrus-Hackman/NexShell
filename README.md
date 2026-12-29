@@ -102,7 +102,7 @@ language is [a small change](CONTRIBUTING.md#languages).
 | <kbd>Win</kbd> or <kbd>Ctrl</kbd>+<kbd>Esc</kbd> | Start and search; <kbd>→</kbd> at the end of what you typed reaches the buttons of the chosen result |
 | <kbd>Win</kbd>+<kbd>1</kbd>…<kbd>9</kbd> | that app on the bar; with <kbd>Shift</kbd> a new window |
 | <kbd>Win</kbd>+<kbd>A</kbd> | quick settings |
-| <kbd>Win</kbd>+<kbd>X</kbd>, or a right click on Start | Power User menu: Event Viewer (`V`), System Information (`Y`), Device Manager (`M`), Network Connections (`W`), Disk Management (`G`), Windows Terminal (Admin) (`A`), Task Manager (`T`), Settings (`P`), File Explorer (`E`), and Shut down or sign out (`U`: Sign out, Sleep, Shut down, Restart) |
+| <kbd>Win</kbd>+<kbd>X</kbd>, or a right click on Start | Power User menu: Event Viewer (`V`), System Information (`Y`), Device Manager (`M`), Network Connections (`W`), Disk Management (`G`), Windows Terminal (Admin) (`A`), Task Manager (`T`), Settings (`P`), File Explorer (`E`), and Shut down or sign out (`U`: Sign out, Sleep, Hibernate when available, Shut down, Restart) |
 | <kbd>Win</kbd>+<kbd>N</kbd> | notifications in the home panel |
 | <kbd>Win</kbd>+<kbd>Ctrl</kbd>+<kbd>V</kbd> | volume of each app, and where the sound goes |
 | <kbd>Win</kbd>+<kbd>B</kbd> | focus the first notification-area icon in quick settings, or behind the arrow of the tray icons. Use the arrows to choose one and <kbd>Shift</kbd>+<kbd>F10</kbd> or the Menu key to open its menu |
@@ -135,7 +135,7 @@ Press <kbd>Win</kbd>+<kbd>X</kbd> or right-click Start to open the Power User me
 | <kbd>T</kbd> | Task Manager | Opens Task Manager |
 | <kbd>P</kbd> | Settings | Opens Windows Settings |
 | <kbd>E</kbd> | File Explorer | Opens File Explorer |
-| <kbd>U</kbd> | Shut down or sign out | Opens submenu: Sign out, Sleep, Shut down, Restart |
+| <kbd>U</kbd> | Shut down or sign out | Opens submenu: Sign out, Sleep, Hibernate (when available), Shut down, Restart |
 
 Each of these can be handed back to Windows in the settings.
 
