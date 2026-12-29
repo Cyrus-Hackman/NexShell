@@ -97,12 +97,12 @@ pub fn transfer(paths: &[String], destination: &str, move_items: bool) -> std::r
     let mut to: Vec<u16> = destination.encode_utf16().chain(std::iter::once(0)).collect();
     use windows::Win32::UI::Shell::{SHFileOperationW, SHFILEOPSTRUCTW};
     let mut op = SHFILEOPSTRUCTW {
-        hwnd: windows::Win32::Foundation::HWND(0),
+        hwnd: windows::Win32::Foundation::HWND(std::ptr::null_mut()),
         wFunc: if move_items { 1 } else { 2 },
         pFrom: windows::core::PCWSTR(from.as_ptr()),
         pTo: windows::core::PCWSTR(to.as_mut_ptr()),
         fFlags: 0,
-        fAnyOperationsAborted: windows::Win32::Foundation::BOOL(0),
+        fAnyOperationsAborted: windows::core::BOOL(0),
         hNameMappings: std::ptr::null_mut(),
         lpszProgressTitle: windows::core::PCWSTR::null(),
     };
@@ -122,12 +122,12 @@ pub fn recycle(paths: &[String]) -> std::result::Result<(), String> {
     let from: Vec<u16> = paths.iter().flat_map(|p| p.encode_utf16().chain(std::iter::once(0))).chain(std::iter::once(0)).collect();
     use windows::Win32::UI::Shell::{SHFileOperationW, SHFILEOPSTRUCTW};
     let mut op = SHFILEOPSTRUCTW {
-        hwnd: windows::Win32::Foundation::HWND(0),
+        hwnd: windows::Win32::Foundation::HWND(std::ptr::null_mut()),
         wFunc: 3,
         pFrom: windows::core::PCWSTR(from.as_ptr()),
         pTo: windows::core::PCWSTR::null(),
         fFlags: 0x0040 | 0x0010,
-        fAnyOperationsAborted: windows::Win32::Foundation::BOOL(0),
+        fAnyOperationsAborted: windows::core::BOOL(0),
         hNameMappings: std::ptr::null_mut(),
         lpszProgressTitle: windows::core::PCWSTR::null(),
     };
