@@ -1,4 +1,5 @@
 <p align="center"><img src="docs/images/banner.webp" width="100%" alt="The bar over three wallpapers: its glass takes their colours while the pill shows music, a message and the volume"></p>
+<p align="center"><img src="docs/images/nexshell-logo.jpg" width="96" alt="NexShell logo"></p>
 <h1 align="center">NexShell</h1>
 <p align="center">A shell for Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.</p>
 <p align="center"><a href="https://github.com/Cyrus-Hackman/NexShell/releases/latest">Download</a> · <a href="https://discord.gg/ypYdthMUR6">Discord</a> · <a href="CHANGELOG.md">What is new</a></p>
@@ -180,24 +181,24 @@ Replacing a part of the system is only acceptable if it can never leave you with
 
 ## Getting it
 
-Download `smooth.exe` from the [latest release](https://github.com/Cyrus-Hackman/NexShell/releases/latest), or `smooth-arm64.exe` for a PC with
+Download `NexShell.exe` from the [latest release](https://github.com/Cyrus-Hackman/NexShell/releases/latest), or `NexShell-arm64.exe` for a PC with
 an ARM processor. It is one file:
 
 ```
-smooth.exe --try        beside the Windows taskbar, no keys taken
-smooth.exe              the real thing
-smooth.exe --install    copies it to your programs, with a shortcut
+NexShell.exe --try        beside the Windows taskbar, no keys taken
+NexShell.exe              the real thing
+NexShell.exe --install    copies it to your programs, with a shortcut
 ```
 
 The last one is also a button under *Settings → General* while NexShell is not installed.
 
-The file is not signed, so Windows may warn about it the first time. Every push to `main`, pull request targeting `main`, and manual run of the **ci** workflow in GitHub Actions builds both `smooth.exe` (x64) and `smooth-arm64.exe` (ARM64) on hosted Windows runners—download them from the run's **Artifacts** section (`smooth-x64` / `smooth-arm64`), or from a tagged [GitHub Release](https://github.com/Cyrus-Hackman/NexShell/releases). No local Rust or SDK installation is required. To build it yourself, get [Rust](https://rustup.rs) and the Visual Studio C++ build tools, and run `cargo build --release`; the program is then in `target\release`.
+The file is not signed, so Windows may warn about it the first time. Every push to `main`, pull request targeting `main`, and manual run of the **ci** workflow in GitHub Actions builds both `NexShell.exe` (x64) and `NexShell-arm64.exe` (ARM64) on hosted Windows runners—download them from the run's **Artifacts** section (`NexShell-x64` / `NexShell-arm64`), or from a tagged [GitHub Release](https://github.com/Cyrus-Hackman/NexShell/releases). No local Rust or SDK installation is required. To build it yourself, get [Rust](https://rustup.rs) and the Visual Studio C++ build tools, and run `cargo build --release`; the program is then in `target\release`.
 
 **If Microsoft Defender calls it a trojan**, first check that your file is the published one. In PowerShell, this should print the sum
 that the [release page](https://github.com/Cyrus-Hackman/NexShell/releases) shows next to the file:
 
 ```
-(Get-FileHash .\smooth.exe -Algorithm SHA256).Hash
+(Get-FileHash .\NexShell.exe -Algorithm SHA256).Hash
 ```
 
 If it differs, do not run the file. If it is the same, you have the published file, and Microsoft can look at it again: send it as
@@ -205,7 +206,7 @@ a [suspected false alarm](https://www.microsoft.com/wdsi/filesubmission), with t
 machine learning and not from a known virus, but only Microsoft can take the detection back. Please leave Defender switched on.
 
 From 0.6.0 on, each release also carries a proof that GitHub built it from this source:
-`gh attestation verify smooth.exe -R Cyrus-Hackman/NexShell`.
+`gh attestation verify NexShell.exe -R Cyrus-Hackman/NexShell`.
 
 `--quit` ends it, and `--uninstall` (or *Installed apps* in Windows) removes it, with everything it added elsewhere. Settings, to-dos and the rest live in
 `%LOCALAPPDATA%\Smooth`; `config.toml` can be edited by hand, and a change counts as soon as the file is saved. They are only deleted if you say so.

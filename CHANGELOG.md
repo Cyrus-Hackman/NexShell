@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.3
+
+### Changed
+
+- Renamed release executables and artifacts to **`NexShell.exe`** (x64) and **`NexShell-arm64.exe`** (ARM64).
+- Added the new **NexShell** app logo and multi-size Windows icon.
+
 ## 0.7.2
 
 ### New

@@ -7,7 +7,7 @@ fn main() {
         .set("ProductName", "NexShell")
         .set("FileDescription", "NexShell")
         .set("CompanyName", "NexShell contributors")
-        .set("OriginalFilename", "smooth.exe")
+        .set("OriginalFilename", "NexShell.exe")
         .set("InternalName", "NexShell")
         .set("LegalCopyright", "NexShell contributors, GPL-3.0");
     if let Err(e) = r.compile() {

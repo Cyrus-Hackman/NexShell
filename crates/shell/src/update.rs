@@ -205,7 +205,7 @@ mod tests {
     fn a_wrong_file_changes_nothing() {
         let dir = std::env::temp_dir().join(format!("smooth-update-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let exe = dir.join("smooth.exe");
+        let exe = dir.join("NexShell.exe");
         std::fs::write(&exe, "the old one").unwrap();
         let r = Release { version: release::Version(9, 9, 9), notes: vec![], url: String::new(), size: 0, sum: String::new(), page: String::new() };
         assert!(replace(&exe, b"not a program", &r, false).is_err());
