@@ -1481,11 +1481,7 @@ impl App {
         let menu = self.shown.menu.is_some();
         let letters = self.shown.menu.as_ref().is_some_and(|m| m.what == What::Menu(Menu::Letters));
         let searching = self.panel() == Some(&What::Start) && !self.st.draft(Field::Search).trim().is_empty();
-        let files_keys = !menu
-            && self.panel() == Some(&What::Files)
-            && !self.st.fm.editing_path
-            && self.st.fm.naming.is_none()
-            && matches!(self.st.field, None | Some(Field::FilesFilter));
+        let files_keys = !menu && self.panel() == Some(&What::Files) && !self.st.fm.editing_path && self.st.fm.naming.is_none() && matches!(self.st.field, None | Some(Field::FilesFilter));
         match k {
             VK_A if ctrl && files_keys => {
                 let n = self.st.fm.visible(self.st.draft(Field::FilesFilter)).len();
