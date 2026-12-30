@@ -3,6 +3,14 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.8
+
+### Fixed
+
+- File Manager rename no longer overwrites an existing item, and case-only renames still work.
+- Copy and move operations handle destination paths and name collisions correctly. Delete warns before Windows permanently removes an item it cannot recycle.
+- File Manager multi-select, clipboard sync, and keyboard shortcuts work reliably while the filter is focused or a name is being edited.
+
 ## 0.7.7
 
 ### Changed
