@@ -3,6 +3,12 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.7
+
+### Changed
+
+- Win+X power-menu shortcuts now run their action immediately: `U` shuts down, `H` hibernates when available, and `R` restarts. `S` sleeps and `I` signs out.
+
 ## 0.7.6
 
 ### New
