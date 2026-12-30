@@ -854,7 +854,9 @@ impl App {
                 let target = self.st.fm.visible(self.st.draft(Field::FilesFilter)).get(idx).map(|e| (e.path.clone(), e.is_dir));
                 let (ctrl, shift) = (win::held(windows::Win32::UI::Input::KeyboardAndMouse::VK_CONTROL), win::held(VK_SHIFT));
                 if ctrl {
-                    self.st.fm.selection_anchor = Some(idx);
+                    if self.st.fm.selected_many.is_empty() {
+                        self.st.fm.selected_many.extend(self.st.fm.selected);
+                    }
                     if self.st.fm.selected_many.contains(&idx) {
                         self.st.fm.selected_many.retain(|i| *i != idx);
                         self.st.fm.selected = self.st.fm.selected_many.last().copied();
@@ -929,6 +931,7 @@ impl App {
                 }
                 self.st.fm.clipboard = paths;
                 self.st.fm.clipboard_cut = cut;
+                self.st.fm.clipboard_sequence = clipboard::sequence();
                 self.st.fm.selected_many.clear();
                 self.dirty |= topic::VIEW;
             }
@@ -938,14 +941,19 @@ impl App {
                 }
                 self.st.fm.clipboard = vec![path];
                 self.st.fm.clipboard_cut = cut;
+                self.st.fm.clipboard_sequence = clipboard::sequence();
                 self.dirty |= topic::VIEW;
             }
             Act::FilesPaste => {
-                if self.st.fm.clipboard.is_empty() && !self.run.hands_off {
+                if !self.run.hands_off && clipboard::sequence() != self.st.fm.clipboard_sequence {
                     if let Some((paths, cut)) = clipboard::read_files(self.link_host()) {
                         self.st.fm.clipboard = paths;
                         self.st.fm.clipboard_cut = cut;
+                    } else {
+                        self.st.fm.clipboard.clear();
+                        self.st.fm.clipboard_cut = false;
                     }
+                    self.st.fm.clipboard_sequence = clipboard::sequence();
                 }
                 if !self.st.fm.clipboard.is_empty() {
                     jobs::fm_transfer(&self.link, self.st.fm.clipboard.clone(), self.st.fm.path.clone(), self.st.fm.clipboard_cut);
@@ -1363,10 +1371,27 @@ impl App {
 fn fm_selected_paths(fm: &smooth_core::files::Browser, filter: &str) -> Vec<String> {
     let visible = fm.visible(filter);
     let mut indices = fm.selected_many.clone();
-    if indices.is_empty() {
-        indices.extend(fm.selected);
-    }
+    indices.extend(fm.selected);
     indices.sort_unstable();
     indices.dedup();
     indices.into_iter().filter_map(|i| visible.get(i).map(|e| e.path.clone())).collect()
+}
+
+#[cfg(test)]
+mod file_manager_tests {
+    use super::fm_selected_paths;
+    use smooth_core::files::{Browser, Entry};
+
+    #[test]
+    fn selected_file_is_included_alongside_ctrl_selected_files() {
+        let mut fm = Browser::new();
+        fm.entries = ["a.txt", "b.txt"]
+            .into_iter()
+            .map(|name| Entry { name: name.into(), path: format!(r"C:\folder\{name}"), is_dir: false, is_hidden: false, size: 0, modified: 0, kind: "Text".into() })
+            .collect();
+        fm.selected = Some(0);
+        fm.selected_many = vec![1];
+
+        assert_eq!(fm_selected_paths(&fm, ""), vec![r"C:\folder\a.txt".to_string(), r"C:\folder\b.txt".to_string()]);
+    }
 }

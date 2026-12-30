@@ -57,6 +57,8 @@ pub struct Browser {
     /// Paths copied or cut inside this file manager.
     pub clipboard: Vec<String>,
     pub clipboard_cut: bool,
+    /// Windows clipboard sequence last seen by this file manager.
+    pub clipboard_sequence: u32,
     /// A filename is being entered for create or rename.
     pub naming: Option<NameAction>,
     pub sort: SortBy,

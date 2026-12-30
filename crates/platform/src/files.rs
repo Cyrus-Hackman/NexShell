@@ -76,7 +76,14 @@ pub fn rename(path: &str, name: &str) -> std::result::Result<(), String> {
     validate_name(name)?;
     let source = std::path::Path::new(path);
     let parent = source.parent().ok_or_else(|| "This item cannot be renamed".to_string())?;
-    std::fs::rename(source, parent.join(name)).map_err(|e| e.to_string())
+    let target = parent.join(name);
+    if std::fs::symlink_metadata(&target).is_ok() {
+        let same_item = matches!((std::fs::canonicalize(source), std::fs::canonicalize(&target)), (Ok(a), Ok(b)) if a == b);
+        if !same_item {
+            return Err("A file or folder with that name already exists".into());
+        }
+    }
+    std::fs::rename(source, target).map_err(|e| e.to_string())
 }
 
 fn validate_name(name: &str) -> std::result::Result<(), String> {
@@ -94,14 +101,14 @@ pub fn transfer(paths: &[String], destination: &str, move_items: bool) -> std::r
     }
     let mut from: Vec<u16> = paths.iter().flat_map(|p| p.encode_utf16().chain(std::iter::once(0))).collect();
     from.push(0);
-    let mut to: Vec<u16> = destination.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut to: Vec<u16> = destination.encode_utf16().chain([0, 0]).collect();
     use windows::Win32::UI::Shell::{SHFileOperationW, SHFILEOPSTRUCTW};
     let mut op = SHFILEOPSTRUCTW {
         hwnd: windows::Win32::Foundation::HWND(std::ptr::null_mut()),
         wFunc: if move_items { 1 } else { 2 },
         pFrom: windows::core::PCWSTR(from.as_ptr()),
         pTo: windows::core::PCWSTR(to.as_mut_ptr()),
-        fFlags: 0,
+        fFlags: 0x0008,
         fAnyOperationsAborted: windows::core::BOOL(0),
         hNameMappings: std::ptr::null_mut(),
         lpszProgressTitle: windows::core::PCWSTR::null(),
@@ -126,7 +133,7 @@ pub fn recycle(paths: &[String]) -> std::result::Result<(), String> {
         wFunc: 3,
         pFrom: windows::core::PCWSTR(from.as_ptr()),
         pTo: windows::core::PCWSTR::null(),
-        fFlags: 0x0040 | 0x0010,
+        fFlags: 0x4000 | 0x0040 | 0x0010,
         fAnyOperationsAborted: windows::core::BOOL(0),
         hNameMappings: std::ptr::null_mut(),
         lpszProgressTitle: windows::core::PCWSTR::null(),
@@ -233,6 +240,24 @@ fn find(dir: &str, filter: &str, max: usize) -> Result<Vec<Hit>> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn rename_does_not_overwrite_and_allows_case_only_changes() {
+        let dir = std::env::temp_dir().join(format!("smooth-rename-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("a.txt");
+        let target = dir.join("b.txt");
+        std::fs::write(&source, b"source").unwrap();
+        std::fs::write(&target, b"target").unwrap();
+
+        assert!(super::rename(source.to_str().unwrap(), "b.txt").is_err());
+        assert_eq!(std::fs::read(&source).unwrap(), b"source");
+        assert_eq!(std::fs::read(&target).unwrap(), b"target");
+
+        super::rename(source.to_str().unwrap(), "A.TXT").unwrap();
+        assert_eq!(std::fs::read(dir.join("A.TXT")).unwrap(), b"source");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn watches_a_folder_until_nobody_wants_to_know() {
         use std::sync::mpsc::{channel, RecvTimeoutError};

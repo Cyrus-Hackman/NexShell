@@ -46,6 +46,10 @@ impl Drop for Open {
 pub fn owner() -> isize {
     unsafe { GetClipboardOwner() }.map_or(0, crate::util::id)
 }
+/// Changes whenever another program replaces the clipboard contents.
+pub fn sequence() -> u32 {
+    unsafe { GetClipboardSequenceNumber() }
+}
 /// The program that window belongs to, if it can be told.
 pub fn owner_program() -> Option<String> {
     let h = unsafe { GetClipboardOwner() }.ok()?;

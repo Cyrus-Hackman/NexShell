@@ -1481,8 +1481,13 @@ impl App {
         let menu = self.shown.menu.is_some();
         let letters = self.shown.menu.as_ref().is_some_and(|m| m.what == What::Menu(Menu::Letters));
         let searching = self.panel() == Some(&What::Start) && !self.st.draft(Field::Search).trim().is_empty();
+        let files_keys = !menu
+            && self.panel() == Some(&What::Files)
+            && !self.st.fm.editing_path
+            && self.st.fm.naming.is_none()
+            && matches!(self.st.field, None | Some(Field::FilesFilter));
         match k {
-            VK_A if ctrl && !menu && self.panel() == Some(&What::Files) && self.st.field.is_none() && !self.st.fm.editing_path && self.st.fm.naming.is_none() => {
+            VK_A if ctrl && files_keys => {
                 let n = self.st.fm.visible(self.st.draft(Field::FilesFilter)).len();
                 self.st.fm.selected_many = (0..n).collect();
                 self.st.fm.selected = n.checked_sub(1);
@@ -1490,19 +1495,19 @@ impl App {
                 self.dirty |= topic::VIEW;
                 return;
             }
-            VK_C | VK_X if ctrl && !menu && self.panel() == Some(&What::Files) && self.st.field.is_none() && !self.st.fm.editing_path && self.st.fm.naming.is_none() => {
+            VK_C | VK_X if ctrl && files_keys => {
                 self.act(Act::FilesCopy(k == VK_X), self.keyboard());
                 return;
             }
-            VK_V if ctrl && !menu && self.panel() == Some(&What::Files) && self.st.field.is_none() && !self.st.fm.editing_path && self.st.fm.naming.is_none() => {
+            VK_V if ctrl && files_keys => {
                 self.act(Act::FilesPaste, self.keyboard());
                 return;
             }
-            VK_F2 if !menu && self.panel() == Some(&What::Files) && self.st.field.is_none() && !self.st.fm.editing_path && self.st.fm.selected.is_some() && self.st.fm.naming.is_none() => {
+            VK_F2 if files_keys && self.st.fm.selected.is_some() => {
                 self.act(Act::FilesRename, self.keyboard());
                 return;
             }
-            VK_DELETE if !menu && self.panel() == Some(&What::Files) && self.st.field.is_none() && !self.st.fm.editing_path && self.st.fm.naming.is_none() => {
+            VK_DELETE if files_keys => {
                 self.act(Act::FilesDelete, self.keyboard());
                 return;
             }
@@ -1547,7 +1552,7 @@ impl App {
                 }
                 return;
             }
-            VK_BACK if !menu && self.panel() == Some(&What::Files) && !self.st.fm.editing_path && self.st.draft(Field::FilesFilter).is_empty() => {
+            VK_BACK if !menu && self.panel() == Some(&What::Files) && !self.st.fm.editing_path && self.st.fm.naming.is_none() && self.st.draft(Field::FilesFilter).is_empty() => {
                 self.act(Act::FilesUp, self.keyboard());
                 return;
             }
