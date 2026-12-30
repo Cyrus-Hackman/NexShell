@@ -1406,6 +1406,11 @@ impl App {
             if letters && crate::views::start::letters(&self.st).iter().any(|x| x.0 == l) {
                 self.close_menu();
                 self.go_to_letter(monitor, l, true);
+            } else if let Some(power) = self.shown.submenu.as_ref().filter(|p| p.what == What::Menu(Menu::SystemPower)) {
+                if let Some(act) = crate::views::menu::system_power_shortcut(l, self.st.can_hibernate) {
+                    let at = At { monitor: power.monitor, slot: Slot::Submenu, from: power.from, x: power.from.cx(), y: power.from.cy() };
+                    self.act(act, at);
+                }
             } else if is_system && self.shown.submenu.is_none() {
                 if let Some(act) = crate::views::menu::system_shortcut(l) {
                     let from = self

@@ -38,6 +38,17 @@ pub fn system_shortcut(key: char) -> Option<Act> {
         _ => None,
     }
 }
+/// Maps the second key in a Win+X, U power-menu sequence to its action.
+pub fn system_power_shortcut(key: char, can_hibernate: bool) -> Option<Act> {
+    match key.to_ascii_uppercase() {
+        'I' => Some(Act::Session(Session::SignOut)),
+        'S' => Some(Act::Session(Session::Sleep)),
+        'H' if can_hibernate => Some(Act::Session(Session::Hibernate)),
+        'U' => Some(Act::Session(Session::ShutDown)),
+        'R' => Some(Act::Session(Session::Restart)),
+        _ => None,
+    }
+}
 pub fn same_system_act(a: &Act, b: &Act) -> bool {
     match (a, b) {
         (Act::Terminal(x), Act::Terminal(y)) => x == y,
@@ -303,11 +314,11 @@ fn items(st: &State, ctx: Ctx, m: &Menu) -> Vec<Option<Item>> {
             v
         }
         Menu::SystemPower => {
-            let mut v = vec![i(g::SIGN_OUT, tr("Sign out"), Act::Session(Session::SignOut)), i(g::MOON, tr("Sleep"), Act::Session(Session::Sleep))];
+            let mut v = vec![k(g::SIGN_OUT, tr("Sign out"), 'I', Act::Session(Session::SignOut), false), k(g::MOON, tr("Sleep"), 'S', Act::Session(Session::Sleep), false)];
             if st.can_hibernate {
-                v.push(i(g::HIBERNATE, tr("Hibernate"), Act::Session(Session::Hibernate)));
+                v.push(k(g::HIBERNATE, tr("Hibernate"), 'H', Act::Session(Session::Hibernate), false));
             }
-            v.extend([i(g::POWER, tr("Shut down"), Act::Session(Session::ShutDown)), i(g::RESTART, tr("Restart"), Act::Session(Session::Restart))]);
+            v.extend([k(g::POWER, tr("Shut down"), 'U', Act::Session(Session::ShutDown), false), k(g::RESTART, tr("Restart"), 'R', Act::Session(Session::Restart), false)]);
             v
         }
         Menu::Screens => {
@@ -614,6 +625,16 @@ mod tests {
             acts.as_slice(),
             [Act::Session(Session::SignOut), Act::Session(Session::Sleep), Act::Session(Session::Hibernate), Act::Session(Session::ShutDown), Act::Session(Session::Restart)]
         ));
+    }
+
+    #[test]
+    fn win_x_power_shortcuts_run_actions() {
+        assert!(matches!(system_power_shortcut('u', false), Some(Act::Session(Session::ShutDown))));
+        assert!(matches!(system_power_shortcut('h', true), Some(Act::Session(Session::Hibernate))));
+        assert!(system_power_shortcut('h', false).is_none());
+        assert!(matches!(system_power_shortcut('r', false), Some(Act::Session(Session::Restart))));
+        assert!(matches!(system_power_shortcut('s', false), Some(Act::Session(Session::Sleep))));
+        assert!(matches!(system_power_shortcut('i', false), Some(Act::Session(Session::SignOut))));
     }
 
     #[test]
